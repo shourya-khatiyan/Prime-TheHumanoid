@@ -182,6 +182,12 @@ async def op_setpoint(a: dict) -> dict:
     return await asyncio.to_thread(safety.write, path, float(a["value"]), None, "gui")
 
 
+async def op_teleop_set(a: dict) -> dict:
+    raw = a.get("targets") or {}
+    targets = {int(k): float(v) for k, v in raw.items()}
+    return await asyncio.to_thread(safety.teleop_write, targets)
+
+
 async def op_subscribe(a: dict) -> dict:
     worker.set_subscription(list(a.get("paths") or []), a.get("rate"), owner="ui")
     return {"cols": worker.cols, "rate": worker.rate_hz}

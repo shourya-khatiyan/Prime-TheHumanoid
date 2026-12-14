@@ -1,5 +1,6 @@
 import type { ComponentType } from 'react'
 import { Alarms } from './Alarms'
+import { CameraTrack } from './CameraTrack'
 import { Can } from './Can'
 import { Commission } from './Commission'
 import { Config } from './Config'
@@ -18,6 +19,7 @@ export type ViewDef = { id: string; label: string; key: string; component: Compo
 export const VIEWS: ViewDef[] = [
   { id: 'dashboard', label: 'dashboard', key: '1', component: Dashboard },
   { id: 'control', label: 'control', key: '2', component: Control },
+  { id: 'camera', label: 'camera track', key: 'c', component: CameraTrack },
   { id: 'commission', label: 'commissioning', key: '3', component: Commission },
   { id: 'health', label: 'health check', key: '4', component: Health },
   { id: 'tests', label: 'tests', key: '5', component: Tests },
