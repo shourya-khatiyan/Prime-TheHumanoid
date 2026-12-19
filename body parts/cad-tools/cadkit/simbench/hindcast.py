@@ -20,12 +20,12 @@ from .joints import simulate_joint
 from .ledger import DEFAULT_ROOT
 from .verdict import load_limits
 
-HINDCAST_DIR = DEFAULT_ROOT.parent / "hindcast"
 REPO = DEFAULT_ROOT.parents[2]
 MATCH_MIN = 0.9  # acceptance threshold for joint feels; never loosened to make a case pass
 TIGHT = 0.5      # a stage is tight when a mesh binds in more than half the draws
 EFFORT_STATUS = "calibrated, not validated (1 build)"
 GEARS_OWN_FLANK = "consistent, not validated"
+CONSISTENT = "CONSISTENT (not validated)"  # verdict of a case judged only against itself
 _RANK = {"hand": 0, "press": 1, "hammer": 2}
 # fitted params with their bounds and grid; foot is left out because the joint feel never depends on it
 _KEYS = ("a", "b", "e_eff", "hand_n")
@@ -147,7 +147,12 @@ def evaluate(obs, design, n=600):
         case["effort_status"] = EFFORT_STATUS
     else:
         case["effort_h_per_point"], case["effort_status"] = None, "no build time recorded"
-    case["pass"] = bool(case["gears_match"] and (match is None or match >= MATCH_MIN))
+    if match is None and "flank_mm" in case:  # explained only by a flank fitted to itself: never a pass
+        case["pass"] = None if case["gears_match"] else False
+        case["verdict"] = CONSISTENT if case["gears_match"] else "FAIL"
+    else:
+        case["pass"] = bool(case["gears_match"] and (match is None or match >= MATCH_MIN))
+        case["verdict"] = "PASS" if case["pass"] else "FAIL"
     return case
 
 
@@ -178,16 +183,18 @@ def _obs_design(store, obs):
     return load_design(path, obs.get("process"))
 
 
-def run_hindcast(store, folder=HINDCAST_DIR):
+def run_hindcast(store, folder=None):
     """Re-run every hindcast case (an observation YAML in folder with a "design" key); returns {tag: case}.
 
-    case: process, params, loo, match_rate (None without joints), confusion, p_bind, gears, gears_match,
-    gears_status, effort_h_per_point, effort_status, pass (match_rate >= 0.9 and gears_match), plus flank_mm
-    for a case without joints. Only the store's effort per point is written (under ("assembly", design name));
+    folder defaults to the "hindcast" folder beside the store (body parts/sim/hindcast for the real store);
+    a missing folder gives no cases. case: process, params, loo, match_rate (None without joints), confusion,
+    p_bind, gears, gears_match, gears_status, effort_h_per_point, effort_status, verdict and pass: PASS/True
+    when match_rate >= 0.9 and gears_match, FAIL/False otherwise, and "CONSISTENT (not validated)"/None for a
+    case without joints whose gears are explained only by a flank fitted to itself (flank_mm). Only the store's effort per point is written (under ("assembly", design name));
     the cases never read fitted params from the store, so a past calibration cannot leak into them.
     """
     out = {}
-    for f in sorted(Path(folder).glob("*.yaml")):
+    for f in sorted(Path(folder or Path(store.root).parent / "hindcast").glob("*.yaml")):
         obs = ingest.load_observation(f)
         design = load_design(obs.get("design"), obs.get("process"))
         if design is None:
@@ -203,7 +210,7 @@ def format_hindcast(result):
     """Plain-text lines for a run_hindcast result."""
     lines = []
     for tag, c in result.items():
-        lines.append(f"hindcast {tag}: {'PASS' if c['pass'] else 'FAIL'}")
+        lines.append(f"hindcast {tag}: {c['verdict']}")
         if c["match_rate"] is not None:
             lines.append(f"  joints: {c['match_rate']:.0%} match leave-one-out ({len(c['loo'])} joints, need >= {MATCH_MIN:.0%})")
             for seen, row in c["confusion"].items():
@@ -246,9 +253,11 @@ def _fit_reports(store, design, reports, log):
 def run(store, by_tag):
     """sim calibrate's fitting step: refit from observations and attributed reports, save, print the hindcast.
 
-    Per stored observation: fit its process params on all joints and store them; replace its ledger pairs
-    (joints feel_rank from the leave-one-out, gears p_bind vs observed 1/0). Per build with reports: thermal
-    and friction. Returns 0.
+    Per stored observation: replace its ledger pairs (joints feel_rank from the leave-one-out, gears p_bind vs
+    observed 1/0) and fit its process params on all joints; the params are stored only when that observation's
+    own hindcast passes, so a model that cannot reproduce the build never becomes "measured". Per build with
+    reports: thermal and friction. Returns 1 when any hindcast case fails (pass False), else 0; a
+    "CONSISTENT (not validated)" case neither passes nor fails.
     """
     log = []
     for tag, obs in sorted(store.entries("observation").items()):
@@ -258,9 +267,12 @@ def run(store, by_tag):
             continue
         c = evaluate(obs, design)
         store.drop_pairs(tag)
-        if c["loo"]:
+        if c["loo"] and c["pass"]:
             store.set_params("process", c["process"], {k: v for k, v in asdict(c["params"]).items() if k != "basis"})
             log.append(f"{tag}: {c['process']} fitted on {len(c['loo'])} joints")
+        elif c["loo"]:
+            log.append(f"{tag}: {c['process']} process params withheld: hindcast match {c['match_rate']:.2f} "
+                       f"(need {MATCH_MIN:.2f}), gears {'match' if c['gears_match'] else 'do not match'}")
         for _, seen, got in c["loo"]:
             store.add_pair("joints", "feel_rank", _RANK[got], _RANK[seen], tag)
         for s, state in obs.get("gears", {}).items():
@@ -279,4 +291,4 @@ def run(store, by_tag):
     store.save()
     for line in log + format_hindcast(result):
         print(line)
-    return 0
+    return 1 if any(c["pass"] is False for c in result.values()) else 0

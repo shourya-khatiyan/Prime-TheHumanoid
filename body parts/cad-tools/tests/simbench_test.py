@@ -601,7 +601,8 @@ def test_cli_build_observe_calibrate():
             return r.stdout
         assert "tagged build T1" in run("build", "x.json", "--tag", "T1", "--axis", "0")
         assert "stored observation for build T1" in run("observe", obs)
-        assert "1 reports, 1 builds with data" in run("calibrate", "--reports", reports)
+        out = run("calibrate", "--reports", reports)
+        assert "1 reports, 1 builds with data" in out and "hindcast" not in out, out  # no hindcast folder beside this store
         import json
         assert json.load(open(os.path.join(store, "builds.json")))[0]["tag"] == "T1"
         assert json.load(open(os.path.join(store, "params.json")))["observation"]["T1"]["tag"] == "T1"
@@ -619,7 +620,7 @@ def _hindcast():
         from cadkit.simbench.ledger import Store
         with tempfile.TemporaryDirectory() as tmp:
             st = Store(tmp)
-            _HC["r"] = run_hindcast(st)
+            _HC["r"] = run_hindcast(st, HINDCAST)
             _HC["effort"] = st.params("assembly", "shoulder rev1.6 pla")
     return _HC["r"], _HC["effort"]
 
@@ -630,7 +631,7 @@ def test_hindcast_rev16():
     assert sum(sum(row.values()) for row in r["confusion"].values()) == 10, r["confusion"]
     assert r["match_rate"] >= 0.9, (r["match_rate"], r["confusion"])
     assert r["gears_match"] is True, r["gears"]
-    assert r["pass"] is True
+    assert r["pass"] is True and r["verdict"] == "PASS"
 
 
 def test_hindcast_rev16_effort_calibrated_not_validated():
@@ -641,12 +642,13 @@ def test_hindcast_rev16_effort_calibrated_not_validated():
     assert abs(stored["effort_h_per_point"] - r["effort_h_per_point"]) < 1e-12
 
 
-def test_hindcast_rev14_gears_free_with_own_flank():
-    """Rev 1.4 PETG-CF gears ran freely: some flank growth of its own frees both stages (consistent, not validated)."""
+def test_hindcast_rev14_consistent_never_pass():
+    """Rev 1.4 PETG-CF gears ran freely: a flank of its own explains that, which is CONSISTENT, never a pass."""
     r = _hindcast()[0]["shoulder-rev1.4-print"]
     assert r["gears_match"] is True and r["gears_status"] == "consistent, not validated"
     assert all(s == "free" for s in r["gears"].values()), r["gears"]
-    assert r["match_rate"] is None and r["pass"] is True
+    assert r["match_rate"] is None and r["pass"] is None and r["verdict"] == "CONSISTENT (not validated)"
+    assert all(b > 0.5 for b in r["p_bind"].values()), r["p_bind"]  # the bench's own params still say tight
 
 
 def test_fit_process_with_joints_recovers_feels():
@@ -663,19 +665,26 @@ def test_fit_process_with_joints_recovers_feels():
 
 
 def test_cli_calibrate_fits_observation():
-    """calibrate without a reports folder fits the observed process, writes ledger pairs and prints the hindcast."""
+    """calibrate without a reports folder: a failing hindcast exits 1, withholds the process params, keeps the ledger."""
     import json
+    import shutil
     import subprocess
     import tempfile
     with tempfile.TemporaryDirectory() as tmp:
-        store = os.path.join(tmp, "cal")
-        for a in (["observe", os.path.join(HINDCAST, "shoulder-rev1.6-pla.yaml")], ["calibrate"]):
-            r = subprocess.run([CAD_PY, SIM_CLI, *a, "--store", store], capture_output=True, text=True,
-                               cwd=os.path.join(HERE, "..", "..", ".."))
-            assert r.returncode == 0, r.stdout + r.stderr
-        assert "hindcast shoulder-rev1.6-pla" in r.stdout, r.stdout
+        store, hc = os.path.join(tmp, "cal"), os.path.join(tmp, "hindcast")
+        os.makedirs(hc)
+        shutil.copy(os.path.join(HINDCAST, "shoulder-rev1.6-pla.yaml"), hc)  # its design: key still points at the repo spec
+
+        def run(*a):
+            return subprocess.run([CAD_PY, SIM_CLI, *a, "--store", store], capture_output=True, text=True,
+                                  cwd=os.path.join(HERE, "..", "..", ".."))
+        r = run("observe", os.path.join(hc, "shoulder-rev1.6-pla.yaml"))
+        assert r.returncode == 0, r.stdout + r.stderr
+        r = run("calibrate")
+        assert r.returncode == 1, r.stdout + r.stderr
+        assert "hindcast shoulder-rev1.6-pla: FAIL" in r.stdout and "process params withheld" in r.stdout, r.stdout
         params = json.load(open(os.path.join(store, "params.json")))
-        assert params["process"]["fdm:p2s:pla"]["hand_n"] > 0
+        assert "process" not in params, params.get("process")
         ledger = json.load(open(os.path.join(store, "ledger.json")))
         assert len(ledger["joints"]["feel_rank"]) == 10 and len(ledger["gears"]["p_bind"]) == 2
 
