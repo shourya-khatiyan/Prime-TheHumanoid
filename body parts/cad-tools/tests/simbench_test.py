@@ -182,6 +182,58 @@ def test_default_duty_runs_and_tiles():
     assert 0 < r.rms_torque <= r.peak_torque <= 40.0, (r.rms_torque, r.peak_torque)
 
 
+def test_thermal_steady_state():
+    """Constant 10 A reaches the solved steady temperature within 0.5 K after 5 slow time constants."""
+    import numpy as np
+    from cadkit import motor
+    from cadkit.simbench.thermal import prior_thermal, simulate_thermal
+    p, m = prior_thermal(), motor.get("LA8308-KV90")
+    rt = p.r_wh + p.r_ha
+    t = 25.0
+    for _ in range(200):
+        t = 25.0 + m.copper_loss(10.0, t) * rt  # fixed point: T = Tamb + P(I,T) (r_wh + r_ha)
+    n = int(5 * p.c_h * rt)
+    temp = simulate_thermal(np.full(n * 10, 10.0), 0.1, p)
+    assert abs(temp[-1] - t) < 0.5, (temp[-1], t)
+
+
+def test_fit_recovers():
+    """A synthetic report made from known parameters gives them back within 5 %."""
+    import numpy as np
+    from cadkit.simbench.thermal import ThermalParams, fit_thermal, simulate_thermal
+    true = ThermalParams(1.3, 1.1, 80.0, 300.0)
+    n = 2400
+    temp = simulate_thermal(np.full(n, 25.0), 1.0, true)
+    got = fit_thermal([{"t": list(range(1, n + 1)), "motor_c": list(temp), "current_a": 25.0, "ambient_c": 25.0}])
+    assert got.basis == "measured"
+    for k in ("r_wh", "r_ha", "c_w", "c_h"):
+        assert abs(getattr(got, k) / getattr(true, k) - 1) < 0.05, (k, getattr(got, k))
+
+
+def test_flat_report_rejected():
+    """A flat report is rejected with a reason; with nothing left, fit_thermal raises."""
+    from cadkit.simbench.thermal import fit_thermal
+    flat = {"t": [0, 1, 2], "motor_c": [30.0, 30.5, 30.2], "current_a": 5.0}
+    try:
+        fit_thermal([flat, {"t": [0, 1], "current_a": 5.0}])
+    except ValueError as e:
+        assert "flat" in str(e) and "missing" in str(e), e
+    else:
+        raise AssertionError("expected ValueError")
+
+
+def test_continuous_torque_hits_limit():
+    """At the continuous torque the steady winding temperature is the limit."""
+    from cadkit import motor
+    from cadkit.simbench.thermal import continuous_torque, prior_thermal
+    d = load_spec(SPEC)
+    p = prior_thermal()
+    tq = continuous_torque(d, p)
+    m = motor.get(d.motor["name"])
+    i = tq / (m.kt * d.motor["ratio"] * d.motor["efficiency"])
+    assert abs(25 + m.copper_loss(i, 100.0) * (p.r_wh + p.r_ha) - 100.0) < 1e-6 and tq > 0
+
+
 def main():
     """Run every test_* function; exit 1 if any fail."""
     bad = 0
