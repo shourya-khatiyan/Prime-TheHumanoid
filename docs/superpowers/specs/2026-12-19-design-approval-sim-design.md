@@ -86,7 +86,7 @@ Two further goals cover how the bench works:
 | Required torque | from the duty cycle below |
 | Build effort | no step above "hard"; total effort reported, no ceiling in v1 |
 
-- **Duty cycle: the arm demand from the existing calcs.** Hold the arm horizontal with the hand payload, plus 180° moves in 0.25 s, repeated for 30 minutes. The masses and the demand come from `body parts/sim/check_arm.py` and `arm/arm rev2/cad/mass.txt`. A design may replace this with its own motion profile.
+- **Duty cycle: the arm demand from the existing calcs.** Hold the arm horizontal with the hand payload, plus 180° moves at up to 180°/s, reaching that speed in 0.25 s (12.57 rad/s², `check_arm.py` ALPHA), repeated for 30 minutes. The masses and the demand come from `body parts/sim/check_arm.py` and `arm/arm rev2/cad/mass.txt`. A design may replace this with its own motion profile.
 - **Thermistor:** the 10 kΩ winding NTC is fitted and wired to the ODrive. Thermal reports therefore log winding temperature directly, and the RC network is fitted against it.
 - **One Python environment:** MuJoCo is installed into `D:/VAYN-CAD-env` (pip `mujoco`, checked against advisories first). The bench is one process and one command.
 
