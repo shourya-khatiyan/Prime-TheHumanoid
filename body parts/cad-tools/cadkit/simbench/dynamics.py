@@ -80,9 +80,18 @@ def build_mjcf(design, store, play_deg, payload_kg, gravity=True):
     return x[:a0] + act + x[a1:]
 
 
-def _minjerk(s):
-    """Minimum-jerk blend 0..1 and its derivative for s in 0..1."""
-    return 10 * s**3 - 15 * s**4 + 6 * s**5, (30 * s**2 - 60 * s**3 + 30 * s**4)
+def _trap(t):
+    """Trapezoid move of pi rad: accel 12.57 rad/s^2 for 0.25 s, cruise at pi rad/s 0.75 s, decel 0.25 s.
+
+    Returns (fraction of the move 0..1, speed rad/s) for t in 0..1.25 s.
+    """
+    a, v, ta, tc = 12.57, math.pi, 0.25, 0.75
+    if t < ta:
+        return 0.5 * a * t * t / math.pi, a * t
+    if t < ta + tc:
+        return (0.5 * a * ta**2 + v * (t - ta)) / math.pi, v
+    u = 2 * ta + tc - t
+    return 1 - 0.5 * a * u * u / math.pi, a * u
 
 
 def _profile(duty):
@@ -90,28 +99,28 @@ def _profile(duty):
     if duty.get("kind") == "hold":
         q = duty.get("q", -math.pi / 2)
         return duty.get("seconds", 1.0), duty.get("payload_kg", 0.0), lambda t: (q, 0.0)
-    lo, hi, hold, mv = -math.pi / 2, math.pi / 2, 1.0, 0.25
+    lo, hi, hold, mv = -math.pi / 2, math.pi / 2, 1.0, 1.25
 
     def f(t):
         t = t % (2 * (hold + mv))
         if t < hold:
             return lo, 0.0
         if t < hold + mv:
-            b, d = _minjerk((t - hold) / mv)
-            return lo + (hi - lo) * b, (hi - lo) * d / mv
+            b, d = _trap(t - hold)
+            return lo + (hi - lo) * b, d
         if t < 2 * hold + mv:
             return hi, 0.0
-        b, d = _minjerk((t - 2 * hold - mv) / mv)
-        return hi - (hi - lo) * b, -(hi - lo) * d / mv
+        b, d = _trap(t - 2 * hold - mv)
+        return hi - (hi - lo) * b, -d
 
     return 2 * (hold + mv), duty.get("payload_kg", 0.5), f
 
 
 def run_duty(design, store, play_deg=None, minutes=None):
-    """Simulate ONE duty period with mj_step and tile it over `minutes` (default duty minutes, else 30).
+    """Simulate ONE duty period (4.5 s for default-arm) with mj_step and tile it over `minutes` (default duty minutes, else 30).
 
     Duty kinds: "default-arm" (payload 0.5 kg, elbow straight, shoulder -90 -> +90 deg and back,
-    1 s holds, 0.25 s minimum-jerk moves) and "hold" (stay at duty["q"]). The shoulder actuator
+    1 s holds, trapezoid moves 1.25 s each: 12.57 rad/s^2, v_max pi rad/s; period 4.5 s) and "hold" (stay at duty["q"]). The shoulder actuator
     drives the motor joint through a PD, clipped at i_peak*Kt*ratio*efficiency. Returns DutyResult.
     """
     m, ratio, eff, limit = _limits(design)
@@ -134,11 +143,12 @@ def run_duty(design, store, play_deg=None, minutes=None):
         mujoco.mj_step(model, data)
         tq[k], sp[k] = data.qfrc_actuator[mi], data.qvel[mi]
     reps = max(1, int(math.ceil(minutes * 60 / period)))
-    torque = np.tile(tq, reps)
+    keep = int(round(minutes * 60 / DT))  # trim the last partial period to the exact span
+    torque = np.tile(tq, reps)[:keep]
     return DutyResult(
         t=np.arange(len(torque)) * DT + DT,
         torque_out=torque,
-        speed_out=np.tile(sp, reps),
+        speed_out=np.tile(sp, reps)[:keep],
         current=np.abs(torque) / (m.kt * ratio * eff),
         peak_torque=float(np.abs(tq).max()),
         rms_torque=float(np.sqrt((tq**2).mean())),

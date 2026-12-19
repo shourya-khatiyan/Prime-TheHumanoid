@@ -175,11 +175,11 @@ def test_lash_dead_band():
 
 
 def test_default_duty_runs_and_tiles():
-    """The default arm duty gives bounded torque and tiles one 2.5 s period over the minutes asked."""
+    """The default arm duty gives bounded torque and tiles one 4.5 s period over the minutes asked."""
     from cadkit.simbench.dynamics import run_duty
     r = run_duty(load_spec(SPEC), None, play_deg=0.0, minutes=1)
     assert abs(r.t[-1] - 60.0) < 0.01 and len(r.t) == len(r.current)
-    assert 0 < r.rms_torque <= r.peak_torque <= 99.3, (r.rms_torque, r.peak_torque)
+    assert 0 < r.rms_torque <= r.peak_torque <= 40.0, (r.rms_torque, r.peak_torque)
 
 
 def main():
