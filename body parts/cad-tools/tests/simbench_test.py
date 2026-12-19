@@ -156,6 +156,32 @@ def test_unknown_joint_listed():
     assert "unknown joint: nope" in r.steps[0].reasons and r.steps[0].score == 1.0, r
 
 
+def test_static_hold_matches_gravity():
+    """Arm horizontal, no payload, no motion: hold torque is the 2.43 N*m of check_arm.py."""
+    import math
+    from cadkit.simbench.dynamics import run_duty
+    d = load_spec(SPEC)
+    d.duty = {"kind": "hold", "q": -math.pi / 2, "payload_kg": 0.0, "seconds": 1.0}
+    r = run_duty(d, None, play_deg=0.0, minutes=1)
+    hold = float(abs(r.torque_out[-200:]).mean())
+    assert abs(hold - 2.43) / 2.43 < 0.02, hold
+
+
+def test_lash_dead_band():
+    """With 1 deg of play a torque reversal moves the motor >= 0.9 deg while the output stays within 0.1 deg."""
+    from cadkit.simbench.dynamics import lash_reversal
+    motor_deg, out_deg = lash_reversal(load_spec(SPEC), None, play_deg=1.0)
+    assert motor_deg >= 0.9 and out_deg <= 0.1, (motor_deg, out_deg)
+
+
+def test_default_duty_runs_and_tiles():
+    """The default arm duty gives bounded torque and tiles one 2.5 s period over the minutes asked."""
+    from cadkit.simbench.dynamics import run_duty
+    r = run_duty(load_spec(SPEC), None, play_deg=0.0, minutes=1)
+    assert abs(r.t[-1] - 60.0) < 0.01 and len(r.t) == len(r.current)
+    assert 0 < r.rms_torque <= r.peak_torque <= 99.3, (r.rms_torque, r.peak_torque)
+
+
 def main():
     """Run every test_* function; exit 1 if any fail."""
     bad = 0
