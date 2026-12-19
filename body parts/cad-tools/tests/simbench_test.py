@@ -329,6 +329,99 @@ def test_requirements_override_one():
     assert lim["output_play_deg"] == 0.5 and lim["winding_fail_c"] == 100 and lim["extra_key"] == 7
 
 
+def _reports_dir(files):
+    """Temp folder with {name: json body} files."""
+    import json
+    import tempfile
+    d = tempfile.mkdtemp()
+    for n, body in files.items():
+        with open(os.path.join(d, n), "w") as f:
+            f.write(body if isinstance(body, str) else json.dumps(body))
+    return d
+
+
+def _stamp(s):
+    """Local-time epoch of a YYYYMMDD-HHMMSS stamp."""
+    import time
+    return time.mktime(time.strptime(s, "%Y%m%d-%H%M%S"))
+
+
+def test_attribution_by_time_and_axis():
+    """Reports go to the latest earlier tag on the same axis; others are logged and skipped."""
+    import tempfile
+    from cadkit.simbench import ingest, ledger
+    st = ledger.Store(tempfile.mkdtemp())
+    ingest.tag_build(st, "b1", "d1.json", 0, _stamp("20261010-100000"))
+    ingest.tag_build(st, "b2", "d2.json", 0, _stamp("20261012-100000"))
+    try:
+        ingest.tag_build(st, "b1", "d1.json")
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("duplicate tag accepted")
+    assert [b["tag"] for b in ledger.Store(st.root).builds] == ["b1", "b2"]
+    d = _reports_dir({
+        "20261011-090000_friction_axis0.json": {"kind": "friction"},
+        "20261013-090000_backlash.json": {"axis": 0},
+        "20261011-090000_friction_axis1.json": {"kind": "friction"},
+        "20261009-090000_friction_axis0.json": {},
+        "bad.json": "{",
+        "20261011-090000_note.txt": "x",
+    })
+    reps, rlog = ingest.read_reports(d)
+    assert len(reps) == 4 and len(rlog) == 1 and "bad.json" in rlog[0]
+    by, log = ingest.attribute(st, reps)
+    assert [r["kind"] for r in by["b1"]] == ["friction"] and [r["kind"] for r in by["b2"]] == ["backlash"]
+    assert len(log) == 2
+
+
+def test_health_reports_skipped():
+    """Health reports are never attributed."""
+    import tempfile
+    from cadkit.simbench import ingest, ledger
+    st = ledger.Store(tempfile.mkdtemp())
+    ingest.tag_build(st, "b1", "d.json", 0, _stamp("20261010-100000"))
+    reps, _ = ingest.read_reports(_reports_dir({"20261011-090000_health_axis0.json": {"kind": "health_check", "axis": 0}}))
+    by, log = ingest.attribute(st, reps)
+    assert not by and "health" in log[0]
+
+
+def test_observation_load_and_convert():
+    """YAML observation validates; joints and coupons convert to fit() shapes."""
+    from cadkit.simbench import ingest
+    d = load_spec(SPEC)
+    y = _reports_dir({"o.yaml": "tag: b1\njoints: {cartridge spigot in housing: press}\ncoupon: {hole d8 +0.1: loose, boss d65 -0.15: hammer}\ngears: {s1: free}\n"})
+    o = ingest.load_observation(os.path.join(y, "o.yaml"))
+    out = ingest.to_process_observations(o, d)
+    assert out[0]["joint"].name == "cartridge spigot in housing" and out[0]["feel"] == "press"
+    c = {x["coupon"]: x for x in out[1:]}
+    assert c["hole d8 +0.1"]["feel"] == "hand" and abs(c["hole d8 +0.1"]["d"] - 8.1) < 1e-9
+    assert c["boss d65 -0.15"]["kind"] == "boss" and abs(c["boss d65 -0.15"]["d"] - 64.85) < 1e-9
+    for bad in ("tag: b\njoints: {x: tight}\n", "joints: {}\n", "tag: b\ngears: {s1: loose}\n", "tag: b\ncoupon: {k: fine}\n"):
+        open(os.path.join(y, "b.yaml"), "w").write(bad)
+        try:
+            ingest.load_observation(os.path.join(y, "b.yaml"))
+        except ValueError:
+            continue
+        raise AssertionError("bad observation accepted: " + bad)
+    o["joints"] = {"nope": "hand"}
+    try:
+        ingest.to_process_observations(o, d)
+    except ValueError:
+        return
+    raise AssertionError("unknown joint accepted")
+
+
+def test_fit_offset_coupons_shift_fit():
+    """A tight -0.1 hole and a free +0.2 hole bracket the hole loss to (0, 0.2]."""
+    obs = [{"coupon": "hole d8 -0.1", "kind": "hole", "d": 7.9, "offset": -0.1, "feel": "hammer"},
+           {"coupon": "hole d8 +0.2", "kind": "hole", "d": 8.2, "offset": 0.2, "feel": "hand"}]
+    p = pr.fit(obs, "fdm:p2s:petg")
+    loss = pr.hole_loss(p, 8.0)
+    assert 0 < loss <= 0.2 + 1e-6, loss
+    assert pr._cost(p, obs) == 0
+
+
 def main():
     """Run every test_* function; exit 1 if any fail."""
     bad = 0

@@ -76,8 +76,10 @@ def _cost(p, obs):
         if "joint" in o:
             c += _feel(p, o["joint"]) != o["feel"]
         else:
-            if o.get("feel") in _FEELS:  # coupon hole drawn at d holding a gauge pin of exactly d
-                c += _class(-hole_loss(p, o["d"])) != o["feel"]
+            if o.get("feel") in _FEELS:  # hole: gauge of nominal size; boss: grows by od inside a nominal bore
+                off = o.get("offset", 0.0)
+                clear = -(off + p.od) if o.get("kind") == "boss" else off - hole_loss(p, o["d"])
+                c += _class(clear) != o["feel"]
             if "measured" in o:
                 c += (o["d"] - hole_loss(p, o["d"]) - o["measured"]) ** 2
     return c
@@ -87,8 +89,10 @@ def fit(observations, process):
     """Fit a, b (and foot when bed flags are used) to observed feels; returns ProcessParams with basis "measured".
 
     Each observation is {"joint": Joint, "feel": ...} or {"coupon": str, "d": float, "feel": str}
-    with an optional "measured" printed diameter. A coupon's feel is scored against a gauge pin of
-    exactly d. A coupon with neither a valid feel nor "measured" raises ValueError; with no
+    with an optional "measured" printed diameter, "kind" ("hole" default or "boss") and "offset"
+    (default 0; d is the drawn size). A hole coupon holds a gauge pin of the nominal size, so its
+    clearance is offset - hole_loss(d); a boss coupon sits in a nominal bore and grows by od, so its
+    clearance is -(offset + od). A coupon with neither a valid feel nor "measured" raises ValueError; with no
     observations at all the prior is returned unchanged (basis "prior", never "measured"). Grid search (ties go to the centre of the best
     cells), then Nelder-Mead polish. e_eff and hand_n stay at the prior: this predictor cannot see them.
     """
