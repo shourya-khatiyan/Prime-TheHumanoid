@@ -251,6 +251,84 @@ def test_continuous_torque_hits_limit():
     assert abs(25 + m.copper_loss(i, 100.0) * (p.r_wh + p.r_ha) - 100.0) < 1e-6 and tq > 0
 
 
+def test_gap_small_n_uses_max():
+    """With fewer than 5 pairs the gap is the largest absolute error."""
+    import tempfile
+    from cadkit.simbench.ledger import Store
+    st = Store(tempfile.mkdtemp())
+    assert st.gap("m", "q") is None
+    for p, m in [(1.0, 1.01), (1.0, 0.97), (1.0, 1.02)]:
+        st.add_pair("m", "q", p, m, "b1")
+    assert abs(st.gap("m", "q") - 0.03) < 1e-12
+
+
+def test_gap_large_n_uses_p95():
+    """With 5 or more pairs the gap is the 95th percentile of |error|."""
+    import tempfile
+    import numpy as np
+    from cadkit.simbench.ledger import Store
+    st = Store(tempfile.mkdtemp())
+    errs = [0.01, 0.02, 0.03, 0.04, 0.5]
+    for e in errs:
+        st.add_pair("m", "q", 1.0, 1.0 + e, "b")
+    assert abs(st.gap("m", "q") - np.percentile(errs, 95)) < 1e-9
+
+
+def test_store_roundtrip_and_lazy_create():
+    """Nothing is written until save(); a reloaded store sees params, pairs and builds."""
+    import tempfile
+    from pathlib import Path
+    from cadkit.simbench.ledger import Store
+    root = Path(tempfile.mkdtemp()) / "cal"
+    st = Store(root)
+    assert st.params("m", "k") is None and not root.exists()
+    st.set_params("m", "k", {"a": 1.5})
+    st.add_pair("m", "q", 1.0, 1.1, "b1")
+    st.builds.append({"tag": "b1"})
+    st.save()
+    s2 = Store(root)
+    assert s2.params("m", "k") == {"a": 1.5}
+    assert abs(s2.gap("m", "q") - 0.1) < 1e-12 and s2.builds == [{"tag": "b1"}]
+
+
+def test_judge_rules():
+    """The verdict rules: measured needs margin > 2*gap; prior-iso needs margin > 0."""
+    from cadkit.simbench.verdict import judge
+    assert judge("x", 0.95, 1.0, "max", 0.01, "measured").verdict == "PASS"
+    assert judge("x", 0.99, 1.0, "max", 0.01, "measured").verdict == "UNCERTAIN"
+    assert judge("x", 1.1, 1.0, "max", 0.01, "measured").verdict == "FAIL"
+    assert judge("x", 3.0, 2.0, "min", 0.01, "prior").verdict == "UNCERTAIN"
+    assert judge("x", 2.0, 1.0, "min", 0.01, "measured").verdict == "PASS"
+    assert judge("x", 0.5, 1.0, "min", 0.01, "measured").verdict == "FAIL"
+    assert judge("x", 1.0, 2.0, "max", None, "prior-iso").verdict == "PASS_PRIOR"
+    assert judge("x", 0.9, 1.0, "max", None, "measured").verdict == "UNCERTAIN"
+    c = judge("x", 0.25, 1.0, "max", None, "prior-iso")
+    assert abs(c.margin - 0.75) < 1e-12
+
+
+def test_judge_ordered_scales():
+    """Class limits compare by rank: hand < press < hammer; easy < moderate < hard < blocked."""
+    from cadkit.simbench.verdict import judge
+    assert judge("push", "hand", "press", "max", None, "prior-iso").verdict == "PASS_PRIOR"
+    assert judge("push", "hammer", "press", "max", None, "prior-iso").verdict == "FAIL"
+    assert judge("grade", "blocked", "hard", "max", None, "prior-iso").verdict == "FAIL"
+    assert judge("grade", "moderate", "hard", "max", None, "prior-iso").margin == 1
+
+
+def test_requirements_override_one():
+    """A requirements.yaml with one key overrides it and keeps the other defaults."""
+    import tempfile
+    from cadkit.simbench.verdict import load_limits
+    d = load_spec(SPEC)
+    base = load_limits(d)
+    assert base["winding_fail_c"] == 100 and base["output_play_deg"] == 0.3
+    tmp = tempfile.mkdtemp()
+    with open(os.path.join(tmp, "requirements.yaml"), "w") as f:
+        f.write("output_play_deg: 0.5\nextra_key: 7\n")
+    lim = load_limits(d, tmp)
+    assert lim["output_play_deg"] == 0.5 and lim["winding_fail_c"] == 100 and lim["extra_key"] == 7
+
+
 def main():
     """Run every test_* function; exit 1 if any fail."""
     bad = 0
