@@ -102,6 +102,31 @@ def test_rev17_spigot_slides_steel():
     assert r.c_q001 > 0 and r.basis == "prior-iso", r
 
 
+def test_rev16_print_locks():
+    """Rev 1.6 PLA gears lock: flank growth eats the backlash in both stages."""
+    from cadkit.simbench.gearstack import simulate_gears
+    r = simulate_gears(load_spec(SPEC16, process="fdm:p2s:pla"), None)
+    assert all(m.p_bind > 0.5 for m in r.meshes), r
+    assert r.basis == "prior" and r.drag_nm is None
+
+
+def test_rev17_steel_free():
+    """Rev 1.7 steel gears never bind and keep backlash on the planet-ring meshes."""
+    from cadkit.simbench.gearstack import simulate_gears
+    r = simulate_gears(load_spec(SPEC, process="cnc-iso"), None)
+    assert all(m.p_bind < 0.001 for m in r.meshes), r
+    assert all(m.j_q001 > 0.02 for m in r.meshes if "ring" in m.mesh), r
+    assert r.basis == "prior-iso"
+
+
+def test_play_rev17():
+    """Output play of rev 1.7 matches the 0.08 mm per mesh calc (about 0.25 deg)."""
+    from cadkit.simbench.gearstack import simulate_gears
+    r = simulate_gears(load_spec(SPEC, process="cnc-iso"), None)
+    assert 0.2 < r.output_play_deg_median < 0.3, r
+    assert r.output_play_deg_q999 >= r.output_play_deg_median
+
+
 def main():
     """Run every test_* function; exit 1 if any fail."""
     bad = 0
