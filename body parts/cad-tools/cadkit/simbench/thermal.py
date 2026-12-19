@@ -13,7 +13,7 @@ from scipy.optimize import least_squares
 from .. import motor as motor_db
 
 BLOCK_S = 1.0   # i^2 is averaged over blocks of this length (energy preserving)
-STEP_S = 0.5    # explicit Euler step; the fastest time constant is tens of seconds, so this is stable
+STEP_S = 0.5    # sub-step length for accuracy (stability does not depend on it)
 DEFAULT_MOTOR = "LA8308-KV90"
 
 
@@ -33,14 +33,20 @@ def prior_thermal():
 
 
 def _march(i2, h, p, mot, t_amb):
-    """Explicit Euler over mean-square currents `i2`, one entry per step of h seconds. Returns winding temp after each step."""
+    """Backward Euler over mean-square currents `i2`, one entry per step of h seconds. Returns winding temp after each step.
+
+    The 2x2 linear network is solved implicitly, so any positive parameters stay finite (unconditionally stable).
+    Copper loss uses the winding temperature at the start of the step.
+    """
     tw = th = t_amb
+    gw, gh, ga = 1.0 / p.r_wh, p.c_h / h, 1.0 / p.r_ha
+    a11, a12, a22 = p.c_w / h + gw, -gw, gh + gw + ga
+    det = a11 * a22 - a12 * a12
     out = np.empty(len(i2))
     for k, v in enumerate(i2):
-        pw = mot.copper_loss(1.0, tw) * v  # copper_loss is linear in i^2, so scale by mean i^2
-        q = (tw - th) / p.r_wh
-        tw += h * (pw - q) / p.c_w
-        th += h * (q - (th - t_amb) / p.r_ha) / p.c_h
+        b1 = p.c_w / h * tw + mot.copper_loss(1.0, tw) * v  # copper_loss is linear in i^2
+        b2 = gh * th + t_amb * ga
+        tw, th = (b1 * a22 - a12 * b2) / det, (a11 * b2 - a12 * b1) / det
         out[k] = tw
     return out
 
@@ -56,7 +62,7 @@ def simulate_thermal(current, dt, p, t_amb=25.0, motor_name=DEFAULT_MOTOR):
     edges = np.arange(0, len(i2), per)
     means = np.add.reduceat(i2, edges) / np.diff(np.append(edges, len(i2)))
     h = per * dt
-    sub = max(1, int(np.ceil(h / STEP_S)))  # sub-steps per block keep explicit Euler stable
+    sub = max(1, int(np.ceil(h / STEP_S)))  # sub-steps per block for accuracy
     tw = _march(np.repeat(means, sub), h / sub, p, motor_db.get(motor_name), t_amb)
     return tw[sub - 1::sub]
 

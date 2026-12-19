@@ -197,6 +197,23 @@ def test_thermal_steady_state():
     assert abs(temp[-1] - t) < 0.5, (temp[-1], t)
 
 
+def test_thermal_stable_small_constants():
+    """Tiny c_w and r_wh stay finite and reach the fixed-point steady state."""
+    import numpy as np
+    from cadkit import motor
+    from cadkit.simbench.thermal import ThermalParams, simulate_thermal
+    p = ThermalParams(0.01, 1.5, 1.0, 400.0)
+    m = motor.get("LA8308-KV90")
+    t = 25.0
+    for _ in range(200):
+        t = 25.0 + m.copper_loss(10.0, t) * (p.r_wh + p.r_ha)
+    temp = simulate_thermal(np.full(600, 10.0), 1.0, p)
+    assert np.isfinite(temp).all()
+    # slow node (c_h=400, r_ha=1.5 -> 600 s) is not settled at 600 s: compare against a long run
+    temp = simulate_thermal(np.full(4000, 10.0), 1.0, p)
+    assert np.isfinite(temp).all() and abs(temp[-1] - t) < 0.5, (temp[-1], t)
+
+
 def test_fit_recovers():
     """A synthetic report made from known parameters gives them back within 5 %."""
     import numpy as np
