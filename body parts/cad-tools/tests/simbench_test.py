@@ -79,6 +79,29 @@ def test_fit_coupon_feel_used_or_rejected():
     raise AssertionError("malformed coupon accepted")
 
 
+SPEC16 = os.path.join(HERE, "..", "..", "shoulder", "shoulder rev1.6", "print-feedback", "gear_fit_spec.json")
+
+
+def _joint(design, name):
+    return next(j for j in design.joints if j.name == name)
+
+
+def test_rev16_pin_is_hammer():
+    """The rev 1.6 PLA planet pin in the rear carrier needs a hammer."""
+    from cadkit.simbench.joints import simulate_joint
+    d = load_spec(SPEC16, process="fdm:p2s:pla")
+    r = simulate_joint(d, _joint(d, "planet pin in rear carrier (R7)"), None)
+    assert r.feel == "hammer", r
+
+
+def test_rev17_spigot_slides_steel():
+    """The rev 1.7 steel spigot always has clearance and is prior-iso."""
+    from cadkit.simbench.joints import simulate_joint
+    d = load_spec(SPEC, process="cnc-iso")
+    r = simulate_joint(d, _joint(d, "cartridge spigot in housing"), None)
+    assert r.c_q001 > 0 and r.basis == "prior-iso", r
+
+
 def main():
     """Run every test_* function; exit 1 if any fail."""
     bad = 0
