@@ -1,0 +1,59 @@
+{
+  "observation": {
+    "shoulder-rev1.6-pla": {
+      "tag": "shoulder-rev1.6-pla",
+      "design": "body parts/sim/hindcast/shoulder-rev1.6-pla.json",
+      "process": "fdm:p2s:pla",
+      "joints": {
+        "planet pin in rear carrier (R7)": "hammer",
+        "carrier front half on pins (H7)": "hammer",
+        "cartridge spigot in housing": "hammer",
+        "cartridge dowel d4 in 4.0 slot": "hammer",
+        "plate plug in housing": "hammer",
+        "ring-2 radial dowel d3": "hammer",
+        "61813 OD in cartridge bore": "hand",
+        "61813 bore on carrier-2 hubs": "hand",
+        "HK0810 cup in planet bore": "hand",
+        "ring-1 in housing": "hand"
+      },
+      "gears": {
+        "stage 1": "tight",
+        "stage 2": "tight"
+      },
+      "build_hours": 5,
+      "people": 3,
+      "notes": "2026-12-19 user report; the ring-2-or-dowel hammer is attributed to the dowel",
+      "coupon": {}
+    },
+    "shoulder-rev1.4-print": {
+      "tag": "shoulder-rev1.4-print",
+      "design": "body parts/sim/hindcast/shoulder-rev1.6-pla.json",
+      "process": "fdm:other:petg-cf",
+      "gears": {
+        "stage 1": "free",
+        "stage 2": "free"
+      },
+      "notes": "PETG-CF gears, PLA housing, other printer; joint data not recorded",
+      "joints": {},
+      "coupon": {}
+    }
+  },
+  "process": {
+    "fdm:p2s:pla": {
+      "a": 0.3,
+      "b": 0.4,
+      "od": 0.05,
+      "flank": 0.05,
+      "foot": 0.15,
+      "sd": 0.05,
+      "e_eff": 0.1,
+      "hand_n": 283.33333333333337
+    }
+  },
+  "assembly": {
+    "shoulder rev1.6 pla": {
+      "effort_h_per_point": 0.2664298401420959,
+      "build": "shoulder-rev1.6-pla"
+    }
+  }
+}
