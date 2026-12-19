@@ -1108,5 +1108,33 @@ def main():
     return 0
 
 
+# assembly steps that need more than the default (one alignment, hand, no blind fit); keys are ASSEMBLY labels
+STEP_HINTS = {
+    "cartridge sub-assembly from the front: sun-2 finds planet-2": {
+        "aligns": 6, "blind": True, "joints": ["cartridge spigot in housing", "cartridge dowel d4 in 4.0 slot"]},
+    "carrier-1 sub-assembly from the front: planets find sun-1 and ring-1": {"aligns": 6},
+    "carrier-2 front sub-assembly from the front, onto the pins": {
+        "aligns": 4, "joints": ["carrier front half on pins (H7)"]},
+    "planet-2 pins pressed from the front (R7, onto the shoulder)": {
+        "aligns": 1, "joints": ["planet pin in rear carrier (R7)"], "tool": "press"},
+}
+
+
+def simbench_spec():
+    """Design spec for the simbench approval check: gear_fit_spec.json plus the ASSEMBLY steps (build() is not run)."""
+    import json
+    with open(os.path.join(HERE, "..", "checks", "gear_fit_spec.json"), encoding="utf-8") as f:
+        spec = json.load(f)
+    spec.update(name=f"shoulder rev{REV}", process="cnc-iso")
+    steps = []
+    for _bench, label, moves, _insert, _screws in ASSEMBLY:
+        step = {"label": label, "moves": [moves] if isinstance(moves, str) else [str(n) for n in moves],
+                "aligns": 1, "blind": False, "joints": [], "tool": "hand"}
+        step.update(STEP_HINTS.get(label, {}))
+        steps.append(step)
+    spec["assembly"] = steps
+    return spec
+
+
 if __name__ == "__main__":
     raise SystemExit(main())

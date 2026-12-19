@@ -76,6 +76,17 @@ It prints, per process (FDM ideal/good/typical/poor, and steel on ISO codes): ba
 
 **Compare two revisions:** `& $py "body parts/cad-tools/cli/step_diff.py" old.step new.step --out diff.md`
 
+**Approve a design before building it** (headless; MuJoCo and the cadkit models, no UI). Needs the CAD env python:
+
+```
+& $py "body parts/cad-tools/cli/sim.py" approve "body parts/shoulder/shoulder rev1.7/cad/gen_actuator_3mf.py" --out approval/
+& $py "body parts/cad-tools/cli/sim.py" build <design> --tag R17-A --axis 0     # after you build it: tag it for odrive reports
+& $py "body parts/cad-tools/cli/sim.py" observe observation.yaml                # how the fits and gears felt
+& $py "body parts/cad-tools/cli/sim.py" calibrate                               # read odrive reports, attribute them to builds
+```
+
+`approve` takes a spec JSON, a generator that has `simbench_spec()` (rev 1.7: `gen_actuator_3mf.py`) or a STEP (`--spec x.yaml` gives process, parts, motor, duty). It writes `approval.md` and `approval.json` and exits 1 on any FAIL. Each check shows its value, limit, margin, model gap and basis; PASS needs a measured basis, and everything else says `PASS_PRIOR` or `UNCERTAIN`. A STEP gives guesses (gears from the mid-height section, fits line to line); every guess is listed under "Inferred".
+
 ## Commands (`cli/`)
 
 Times are for the 138-solid hip STEP on this PC.
@@ -93,6 +104,7 @@ Times are for the 138-solid hip STEP on this PC.
 | `step_diff.py old new` | Parts added, removed, moved, resized between revisions | OCP | 40 s |
 | `cycloid_check.py <step> --disc i --pins a-b [--out-pins ...]` | Disc vs ideal profile, undercut, meshing sweep, output-hole play, loads | OCP | 40–90 s |
 | `gear_check.py <spec.json>` | Do the meshes keep backlash and the joints go together, per FDM level and in steel? | any | instant |
+| `sim.py approve/build/observe/calibrate` | Design approval before a build: joints, gears, assembly, duty and winding temperature judged against limits; build tagging and calibration | CAD env (OCP, MuJoCo) | approve: seconds (spec, generator), about 2 min (STEP) |
 | `calc.py <topic>` | Bearings, bolts, fits, pins, Hertz, gears, planetary, cycloid, actuator, joint, motor, press fits, tables | any | instant |
 | `f3d_tool.py list/counts/extract <f3d>` | What is in a Fusion archive; body count vs STEP solids | anaconda | s |
 | `md_table.py <csv/json>` | Markdown table from data | any | instant |
@@ -127,6 +139,7 @@ Times are for the 138-solid hip STEP on this PC.
 | `mesh.py` | manifold3d | Fast mesh primitives, intersection volume, slice radii, travel and insertion sweeps | v6 and rev1.6 `gen_actuator_3mf.py` |
 | `drawing.py` | OCP, matplotlib | Vendor-style A3 drawing sheets: HLR views, hatched full/half sections, ISO dimensions with tolerances, leaders, zone frame, title block, revision table, notes, tables; `Sheet.save(..., dxf=)` writes DXF R2010 (layers PART/THIN/HIDDEN/CENTRE/HATCH/TEXT); `Sheet.overlaps()` lists text that sits on part edges or section hatching | shoulder rev1.6 `gen_milling_pack.py` |
 | `f3d.py` | zstandard | Read and extract Fusion archives (zstd members), body counts | hip audit |
+| `simbench/` | OCP, MuJoCo | Approval models: `design` (spec to Design), `process`, `joints`, `gearstack`, `assembly`, `dynamics`, `thermal`, `ledger`/`verdict`/`ingest` (calibration, limits, reports), `step_design` (Design from a STEP or a generator), `approval` (report) | `cli/sim.py` |
 
 Use from any script:
 

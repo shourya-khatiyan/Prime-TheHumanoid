@@ -94,9 +94,15 @@ def _default_process(material):
 
 
 def load_spec(path, process=None):
-    """Read a spec JSON into a Design. process sets the process of non-bought sides when the spec has no parts list."""
-    with open(path, encoding="utf-8") as f:
-        raw = json.load(f)
+    """Read a spec JSON file, or a spec dict, into a Design.
+
+    process sets the process of non-bought sides when the spec has no parts list.
+    """
+    if isinstance(path, dict):
+        raw = path
+    else:
+        with open(path, encoding="utf-8") as f:
+            raw = json.load(f)
     material = raw.get("material", "PLA")
     proc = process or _default_process(material)
     parts = {p["name"]: Part(p["name"], p["material"], p["process"]) for p in raw.get("parts", [])}
@@ -118,8 +124,8 @@ def load_spec(path, process=None):
             hole_bed_entry=jt.get("hole_bed_entry", False), shaft_bed_leads=jt.get("shaft_bed_leads", False),
             kind=jt.get("kind") or _kind(name)))
     keys = ("name", "zs", "zp", "zr", "m", "n", "ds", "ring_joint", "ring_root_d", "housing_od", "steel_tol")
-    stages = [Stage(**{k: s[k] for k in keys if k in s}) for s in raw["stages"]]
+    stages = [Stage(**{k: s[k] for k in keys if k in s}) for s in raw.get("stages", [])]
     steps = [Step(**s) for s in raw.get("assembly", [])]
-    return Design(raw.get("name", path), parts, joints, stages, steps,
+    return Design(raw.get("name", str(path)), parts, joints, stages, steps,
                   raw.get("motor", dict(DEFAULT_MOTOR)), raw.get("duty", {"kind": "default-arm"}),
                   raw.get("requirements", {}))

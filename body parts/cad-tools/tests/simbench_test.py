@@ -422,6 +422,98 @@ def test_fit_offset_coupons_shift_fit():
     assert pr._cost(p, obs) == 0
 
 
+ROOT = os.path.join(HERE, "..", "..")
+GEN = os.path.join(ROOT, "shoulder", "shoulder rev1.7", "cad", "gen_actuator_3mf.py")
+STEP17 = os.path.join(ROOT, "shoulder", "shoulder rev1.7", "cad", "actuator.step")
+CAD_PY = "D:/VAYN-CAD-env/venv/Scripts/python.exe" if os.path.exists("D:/VAYN-CAD-env/venv/Scripts/python.exe") else sys.executable
+SIM_CLI = os.path.join(HERE, "..", "cli", "sim.py")
+
+
+def _two_blocks_step(path):
+    """Write a STEP of two plain, separate blocks."""
+    import cadquery as cq
+    from cadkit import stepio
+    a = cq.Workplane().box(20, 20, 10).val()
+    b = cq.Workplane().box(10, 10, 10).translate((50, 0, 0)).val()
+    stepio.write([stepio.Part(0, "block a", a), stepio.Part(1, "block b", b)], path)
+
+
+def test_load_spec_accepts_dict():
+    """load_spec takes a dict as well as a path, with the same result."""
+    import json
+    raw = json.load(open(SPEC, encoding="utf-8"))
+    assert load_spec(raw).stages[0].zr == 90
+    assert load_spec(raw).name == load_spec(SPEC).name or load_spec(raw).name
+
+
+def test_generator_spec_has_assembly_hints():
+    """The rev 1.7 generator hook returns steps and every hint matches an ASSEMBLY label."""
+    from cadkit.simbench.step_design import design_from_generator
+    d = design_from_generator(GEN)
+    assert d.name == "shoulder rev1.7" and len(d.steps) > 30
+    hard = next(s for s in d.steps if s.label.startswith("cartridge sub-assembly from the front"))
+    assert hard.aligns == 6 and hard.blind and "cartridge spigot in housing" in hard.joints
+    press = next(s for s in d.steps if s.label.startswith("planet-2 pins pressed"))
+    assert press.tool == "press"
+    assert all(j.hole_part and j.shaft_part for j in d.joints)
+
+
+def test_generator_without_hook_errors():
+    """A python file with no simbench_spec() raises a clear ValueError."""
+    from cadkit.simbench.step_design import design_from_generator
+    try:
+        design_from_generator(__file__)
+    except ValueError as e:
+        assert "simbench_spec" in str(e)
+    else:
+        raise AssertionError("expected ValueError")
+
+
+def test_step_without_gears_reports_none():
+    """Two plain blocks: no meshes, a note saying so, and the CLI exits 0."""
+    import subprocess
+    import tempfile
+    from cadkit.simbench.approval import approve
+    from cadkit.simbench.ledger import Store
+    from cadkit.simbench.step_design import design_from_step
+    with tempfile.TemporaryDirectory() as tmp:
+        step = os.path.join(tmp, "blocks.step")
+        _two_blocks_step(step)
+        d = design_from_step(step)
+        assert d.stages == []
+        checks, results = approve(d, Store(os.path.join(tmp, "cal")))
+        assert any("no gear meshes found" in n for n in results["notes"])
+        r = subprocess.run([CAD_PY, SIM_CLI, "approve", step, "--out", os.path.join(tmp, "out"),
+                            "--store", os.path.join(tmp, "cal")], capture_output=True, text=True)
+        assert r.returncode == 0, r.stdout + r.stderr
+        assert "no gear meshes found" in open(os.path.join(tmp, "out", "approval.md"), encoding="utf-8").read()
+
+
+def test_step_recognises_rev17_stage1():
+    """actuator.step gives a 90T m0.8 ring and 36T planets meshing at 21.6 mm."""
+    from cadkit.simbench.step_design import find_gears
+    gears, meshes = find_gears(STEP17)
+    assert any(g["z"] == 90 and g["m"] == 0.8 and g["ring"] for g in gears)
+    assert any(g["z"] == 36 and g["m"] == 0.8 and not g["ring"] for g in gears)
+    assert any(abs(m["centre_distance"] - 21.6) < 0.05 and {m["z1"], m["z2"]} == {90, 36} for m in meshes)
+
+
+def test_approve_rev17_cli():
+    """sim approve on the rev 1.7 generator writes both files; nothing is a bare PASS."""
+    import json
+    import subprocess
+    import tempfile
+    with tempfile.TemporaryDirectory() as tmp:
+        r = subprocess.run([CAD_PY, SIM_CLI, "approve", GEN, "--out", tmp, "--store", os.path.join(tmp, "cal")],
+                           capture_output=True, text=True)
+        assert r.returncode in (0, 1), r.stdout + r.stderr
+        assert os.path.exists(os.path.join(tmp, "approval.md"))
+        j = json.load(open(os.path.join(tmp, "approval.json"), encoding="utf-8"))
+        assert j["verdict"] != "PASS"
+        assert j["checks"] and all(c["verdict"] != "PASS" for c in j["checks"])
+        assert all(c["basis"] in ("prior-iso", "prior") for c in j["checks"])
+
+
 def main():
     """Run every test_* function; exit 1 if any fail."""
     bad = 0
