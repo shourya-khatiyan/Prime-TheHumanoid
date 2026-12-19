@@ -1,0 +1,9 @@
+# default pass/fail limits for simbench; a design can override any key
+push_printed: hand
+push_bought: press
+output_play_deg: 0.3
+bind_prob: 0.001
+tip_clearance_min: 0.0
+winding_warn_c: 80
+winding_fail_c: 100
+step_grade_max: hard
