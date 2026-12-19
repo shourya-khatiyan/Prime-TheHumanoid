@@ -127,6 +127,35 @@ def test_play_rev17():
     assert r.output_play_deg_q999 >= r.output_play_deg_median
 
 
+def test_rev16_cartridge_step_hard():
+    """In rev 1.6 PLA the cartridge-onto-housing step grades hard or worse and is the hardest."""
+    from cadkit.simbench.design import Step
+    from cadkit.simbench.joints import simulate_joint
+    from cadkit.simbench.assembly import score_assembly
+    d = load_spec(SPEC16, process="fdm:p2s:pla")
+    d.steps = [
+        Step(label="washer onto face", moves=["washer"], aligns=1, blind=False, joints=[], tool="hand"),
+        Step(label="cartridge onto housing", moves=["cartridge"], aligns=6, blind=True,
+             joints=["cartridge spigot in housing", "cartridge dowel d4 in 4.0 slot"], tool=""),
+    ]
+    jr = {j.name: simulate_joint(d, j, None) for j in d.joints}
+    r = score_assembly(d, jr)
+    assert r.steps[0].grade == "easy", r
+    assert r.steps[1].grade in ("hard", "blocked"), r
+    assert r.hardest == "cartridge onto housing", r
+    assert abs(r.effort - sum(s.score for s in r.steps)) < 1e-9
+
+
+def test_unknown_joint_listed():
+    """A named joint missing from joint_results is reported and treated as hand."""
+    from cadkit.simbench.design import Step
+    from cadkit.simbench.assembly import score_assembly
+    d = load_spec(SPEC16, process="fdm:p2s:pla")
+    d.steps = [Step(label="x", aligns=1, joints=["nope"])]
+    r = score_assembly(d, {}, weights={"tool": 0.0})
+    assert "unknown joint: nope" in r.steps[0].reasons and r.steps[0].score == 1.0, r
+
+
 def main():
     """Run every test_* function; exit 1 if any fail."""
     bad = 0
