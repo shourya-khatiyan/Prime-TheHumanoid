@@ -63,6 +63,22 @@ def test_fit_recovers_synthetic():
     assert p.basis == "measured"
 
 
+def test_fit_empty_returns_prior():
+    """No observations must not read as measured."""
+    assert pr.fit([], "fdm:p2s:petg") == pr.prior("fdm:p2s:petg")
+
+
+def test_fit_coupon_feel_used_or_rejected():
+    """Coupon feels count; a coupon with nothing scorable is rejected."""
+    p = pr.fit([{"coupon": "c", "d": 8.0, "feel": "hammer"}, {"coupon": "c", "d": 85.0, "feel": "press"}], "fdm:p2s:petg")
+    assert p.basis == "measured" and pr.hole_loss(p, 8.0) > 0.10 >= pr.hole_loss(p, 85.0)
+    try:
+        pr.fit([{"coupon": "c", "d": 8.0}], "fdm:p2s:petg")
+    except ValueError:
+        return
+    raise AssertionError("malformed coupon accepted")
+
+
 def main():
     """Run every test_* function; exit 1 if any fail."""
     bad = 0

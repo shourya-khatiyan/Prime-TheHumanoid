@@ -54,11 +54,18 @@ def params_for(process, store):
     return ProcessParams(**{k: got[k] for k in ("a", "b", "od", "flank", "foot", "sd", "e_eff", "hand_n")}, basis="measured")
 
 
+_FEELS = ("hand", "press", "hammer")
+
+
 def _feel(p, j):
     """Private predictor: hand, press or hammer, from printed hole and shaft sizes (diameter, mm)."""
     hole = j.hole - hole_loss(p, j.hole) - (p.foot if j.hole_bed_entry else 0.0)
     shaft = j.shaft + p.od + (p.foot if j.shaft_bed_leads else 0.0)
-    clear = hole - shaft
+    return _class(hole - shaft)
+
+
+def _class(clear):
+    """Feel class from diametral clearance (negative = interference), mm."""
     return "hand" if clear >= 0 else "press" if -clear <= 0.10 else "hammer"
 
 
@@ -68,8 +75,11 @@ def _cost(p, obs):
     for o in obs:
         if "joint" in o:
             c += _feel(p, o["joint"]) != o["feel"]
-        elif "measured" in o:
-            c += (o["d"] - hole_loss(p, o["d"]) - o["measured"]) ** 2
+        else:
+            if o.get("feel") in _FEELS:  # coupon hole drawn at d holding a gauge pin of exactly d
+                c += _class(-hole_loss(p, o["d"])) != o["feel"]
+            if "measured" in o:
+                c += (o["d"] - hole_loss(p, o["d"]) - o["measured"]) ** 2
     return c
 
 
@@ -77,10 +87,17 @@ def fit(observations, process):
     """Fit a, b (and foot when bed flags are used) to observed feels; returns ProcessParams with basis "measured".
 
     Each observation is {"joint": Joint, "feel": ...} or {"coupon": str, "d": float, "feel": str}
-    with an optional "measured" printed diameter. Grid search (ties go to the centre of the best
+    with an optional "measured" printed diameter. A coupon's feel is scored against a gauge pin of
+    exactly d. A coupon with neither a valid feel nor "measured" raises ValueError; with no
+    observations at all the prior is returned unchanged (basis "prior", never "measured"). Grid search (ties go to the centre of the best
     cells), then Nelder-Mead polish. e_eff and hand_n stay at the prior: this predictor cannot see them.
     """
     base = prior(process)
+    for o in observations:
+        if "joint" not in o and o.get("feel") not in _FEELS and "measured" not in o:
+            raise ValueError(f"coupon {o.get('coupon')!r} has no valid feel or measured diameter")
+    if not observations:
+        return base
     use_foot = any(("joint" in o) and (o["joint"].hole_bed_entry or o["joint"].shaft_bed_leads) for o in observations)
     cells = [(a, b, f) for a in np.linspace(0, 0.3, 16) for b in np.linspace(0, 0.4, 17)
              for f in (np.linspace(0, 0.4, 9) if use_foot else [base.foot])]
