@@ -523,6 +523,20 @@ def test_machined_press_fit_is_press_not_hammer():
     assert simulate_joint(d6, _joint(d6, "planet pin in rear carrier (R7)"), None).feel == "hammer"
 
 
+def test_joint_without_length_is_uncertain_not_fail():
+    """Interference with no engaged length is scored press and UNCERTAIN; a PLA joint with length can still FAIL."""
+    from cadkit.simbench.approval import approve
+    d = load_spec(SPEC, process="cnc-iso")
+    checks, results = approve(d, None)
+    c = next(c for c in checks if c.name == "push: cartridge dowel d4 in 4.0 slot")
+    assert c.verdict == "UNCERTAIN" and not results["joints"]["cartridge dowel d4 in 4.0 slot"].force_known
+    assert any("add an engaged length" in n and "cartridge dowel" in n for n in results["notes"])
+    d6 = load_spec(SPEC16, process="fdm:p2s:pla")
+    checks6, _ = approve(d6, None)
+    pin = next(c for c in checks6 if c.name == "push: planet pin in rear carrier (R7)")
+    assert pin.value == "hammer" and pin.verdict == "FAIL"
+
+
 def test_overall_verdict_pass_needs_measured():
     """PASS only when every check is a measured PASS; FAIL beats UNCERTAIN beats PASS_PRIOR."""
     from cadkit.simbench.approval import overall_verdict

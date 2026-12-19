@@ -48,8 +48,11 @@ def score_assembly(design, joint_results, weights=None):
             jr = joint_results.get(name)
             if jr is None:
                 reasons.append(f"unknown joint: {name}")
-            elif _RANK[jr.feel] > _RANK[worst]:
-                worst, worst_joint = jr.feel, name
+            else:
+                if not jr.force_known:
+                    reasons.append(f"{name}: no engaged length, scored as press")
+                if _RANK[jr.feel] > _RANK[worst]:
+                    worst, worst_joint = jr.feel, name
         if worst == "hammer":
             score += w["hammer"]
             reasons.append(f"hammer: {worst_joint}")

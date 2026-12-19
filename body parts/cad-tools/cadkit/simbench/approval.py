@@ -50,8 +50,11 @@ def approve(design, store, design_dir=None):
         results["joints"][j.name] = jr
         printed = _is_fdm(design, j.hole_part) or _is_fdm(design, j.shaft_part)
         limit = lim["push_printed"] if printed else lim["push_bought"]
-        checks.append(judge(f"push: {j.name}", _worst_push(jr), limit, "max",
-                            _gap(store, "joints", "feel_rank"), jr.basis))
+        c = judge(f"push: {j.name}", _worst_push(jr), limit, "max", _gap(store, "joints", "feel_rank"), jr.basis)
+        if not jr.force_known:  # no push force exists to judge, so this check can never PASS or FAIL
+            c.verdict = "UNCERTAIN"
+            notes.append(f"push: {j.name}: interference but no engaged length; add an engaged length to judge")
+        checks.append(c)
 
     if design.stages:
         gr = simulate_gears(design, store)

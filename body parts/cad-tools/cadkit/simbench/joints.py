@@ -22,6 +22,7 @@ class JointResult:
     p_hammer: float
     feel: str
     basis: str
+    force_known: bool = True  # False: interference but no engaged length, so no push force was predicted
 
 
 def _side(design, part_name, d, kind, code, band, store, n, rng):
@@ -41,7 +42,7 @@ def simulate_joint(design, joint, store, n=4000, seed=0, press_capacity_n=None):
     Each side is drawn from its own part's process (FDM: process params; cnc-iso/bought: uniform in the ISO
     code or band). Interference becomes a push force by Lame pressure x area x mu. Feel classes: hand when
     force <= hand_n or there is clearance, hammer when force > 3 x hand_n (machined or bought sides: above
-    press_capacity_n, default from the limits, 20000 N) or (interference, no length),
+    press_capacity_n, default from the limits, 20000 N) (interference without an engaged length is scored press and flagged force_known=False),
     else press. push_n_q999 is None when the joint has no length.
     """
     rng = np.random.default_rng(seed)
@@ -67,7 +68,7 @@ def simulate_joint(design, joint, store, n=4000, seed=0, press_capacity_n=None):
         hammer = push > (3 * hand_n if fdm else press_capacity_n)
         hand = (c >= 0) | (push <= hand_n)
     else:
-        hammer = c < 0
+        hammer = np.zeros(n, bool)  # unknown force is never called a hammer fit; see force_known
         hand = c >= 0
     press = ~hand & ~hammer
     probs = (hand.mean(), press.mean(), (hammer & ~hand).mean())
@@ -79,4 +80,5 @@ def simulate_joint(design, joint, store, n=4000, seed=0, press_capacity_n=None):
     c001 = float(np.quantile(c, 0.001))
     return JointResult(joint.name, c001, float(np.median(c)), c001 - lip,
                        float(np.quantile(push, 0.999)) if push is not None else None,
-                       float(probs[0]), float(probs[1]), float(probs[2]), feel, basis)
+                       float(probs[0]), float(probs[1]), float(probs[2]), feel, basis,
+                       has_len or not bool((c < 0).any()))
