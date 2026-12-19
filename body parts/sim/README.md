@@ -32,7 +32,7 @@ Run them from the repo root.
 - **observe** stores a post-build observation YAML (see below) under its tag.
 - **calibrate** reads the odrive reports (default `calibration/reports/`; without the folder it fits the
   observations alone). It refits the models, rewrites the gap ledger, saves the store and prints the hindcast.
-  It takes one to three minutes.
+  It exits 1 when any hindcast case FAILs. It takes one to three minutes.
 
 All store commands take `--store DIR`. The default store is `body parts/sim/calibration/`.
 
@@ -59,9 +59,10 @@ All store commands take `--store DIR`. The default store is `body parts/sim/cali
    Joint names must be the spec's joint names.
 5. `sim calibrate`. For every stored observation it:
    - fits the printed-part params `a`, `b`, `e_eff` and `hand_n` of that process so the force-aware joint
-     model reproduces the observed feels (`foot` is not fitted: the feel does not depend on it). The fit is
-     stored as `params.json` → `process` → `<process>`, and from then on every design printed with that process
-     uses it;
+     model reproduces the observed feels (`foot` and `od` are not fitted). The fit is stored as
+     `params.json` → `process` → `<process>` **only when that build's own leave-one-out hindcast passes**;
+     from then on every design printed with that process uses it with basis "measured". When the hindcast
+     fails, calibrate prints "process params withheld" and that process stays on its prior;
    - writes ledger pairs: each joint's feel rank (0 hand, 1 press, 2 hammer) as predicted by a fit **without
      that joint** (leave-one-out) against the observed rank, and each gear stage's binding probability against
      the observation (1 tight, 0 free). The gap of a model is the largest error below 5 pairs, else the 95th
@@ -70,8 +71,8 @@ All store commands take `--store DIR`. The default store is `body parts/sim/cali
      design name;
    - re-runs the hindcast suite and prints it.
 
-The store has three files: `params.json` (fitted params and stored observations), `ledger.json` (the
-predicted/measured pairs) and `builds.json` (build tags).
+The store has three files: `params.json` (stored observations, effort per point, and any fitted params
+that passed their hindcast), `ledger.json` (the predicted/measured pairs) and `builds.json` (build tags).
 
 ## approval.json fields
 
@@ -100,17 +101,19 @@ predicted/measured pairs) and `builds.json` (build tags).
 ## Hindcast (the bench's acceptance test)
 
 `body parts/sim/hindcast/` holds past builds: an observation YAML each, with a `design:` key pointing at the
-spec. `cadkit.simbench.hindcast.run_hindcast(store)` re-runs them; `sim calibrate` prints it, and the test
-suite checks it. A case passes when at least 90 % of joint feels match leave-one-out and the gear states
-match. The 90 % is never lowered to make a case pass.
+spec. `cadkit.simbench.hindcast.run_hindcast(store)` re-runs the cases in the `hindcast` folder beside the
+store; `sim calibrate` prints it, and the test suite checks it. A case is PASS when at least 90 % of joint
+feels match leave-one-out and the gear states match, else FAIL. The 90 % is never lowered to make a case
+pass. A case that can only be explained by something fitted to itself is CONSISTENT (not validated), which
+is never counted as a pass.
 
 - `shoulder-rev1.6-pla`: the rev 1.6 PLA print on the Bambu P2S (2026-12-19). 10 joints, both stages tight,
   5 h with 3 people. Its spec (`shoulder-rev1.6-pla.json`) is the rev 1.6 `gear_fit_spec.json` plus the rev 1.6
   assembly table. "ring-2 in cartridge" and "ring-1 dowel d3 in 3.0 slot" are left out: the report is
   ambiguous for them.
 - `shoulder-rev1.4-print`: PETG-CF gears on another printer, both stages ran freely; no joint data. With no
-  joints to fit its process on, the check is only whether some flank growth of its own explains free gears
-  ("consistent, not validated").
+  joints to fit its process on, the check is only whether some flank growth of its own explains free gears:
+  CONSISTENT (not validated), never a pass.
 
 Effort per point is fitted to rev 1.6 (`build_hours × people / effort points`) and stored as
 `params.json` → `assembly` → `shoulder rev1.6 pla`. With one timed build it is "calibrated, not validated
@@ -118,10 +121,11 @@ Effort per point is fitted to rev 1.6 (`build_hours × people / effort points`) 
 
 ### Current result (2026-12-19)
 
-From `sim calibrate` on the hindcast observations (store `calibration/`):
+From `sim calibrate` on the hindcast observations (store `calibration/`); it exits 1:
 
 ```
-hindcast shoulder-rev1.4-print: PASS
+shoulder-rev1.6-pla: fdm:p2s:pla process params withheld: hindcast match 0.40 (need 0.90), gears match
+hindcast shoulder-rev1.4-print: CONSISTENT (not validated)
   gears stage 1: free with its own flank (consistent, not validated); with the process params p_bind 1.00
   gears stage 2: free with its own flank (consistent, not validated); with the process params p_bind 1.00
   flank growth that reproduces it: [0.0, 0.01] mm
@@ -146,26 +150,33 @@ hindcast shoulder-rev1.6-pla: FAIL
 ```
 
 **rev 1.6 fails the acceptance test: 4 of 10 joint feels (40 %) match leave-one-out, against the 90 % needed.**
-This is a finding about the joint model, not a tuning problem. Even the best fit on all 10 joints reproduces
-only 6 of them, also with much wider parameter bounds. The model cannot separate:
+Even the best fit on all 10 joints reproduces only 6 of them, also with much wider bounds on the fitted
+params. Most misses come from the joint model's structure:
 
-- `plate plug in housing` (hammer) from `ring-1 in housing` (hand). The plug is drawn with 0.6 mm clearance,
+- `plate plug in housing` (hammer) vs `ring-1 in housing` (hand). The plug is drawn with 0.6 mm clearance,
   ring-1 with none, and both lose almost the same diameter (hole loss depends only on size). Any print
   error large enough to jam the plug jams ring-1 harder.
-- `cartridge spigot in housing` (hammer) from `ring-1 in housing` (hand): both are drawn line to line at
+- `cartridge spigot in housing` (hammer) vs `ring-1 in housing` (hand): both are drawn line to line at
   almost the same diameter.
 - `cartridge dowel d4 in 4.0 slot` (hammer): the spec gives it no engaged length, so its push force is
   unknown and the model never calls it a hammer fit.
-- `HK0810 cup in planet bore` (hand) from the 8 mm planet pins (hammer): small printed holes lose more
+- `HK0810 cup in planet bore` (hand) vs the 8 mm planet pins (hammer): small printed holes lose more
   diameter in the model, so the 12 mm cup bore comes out as tight as the pin bores.
 
-What the model lacks is likely the elephant-foot lip (it only enters the entry clearance, not the feel),
-out-of-round or warped large rings, and the real engaged lengths. Until the joint model changes, no
-printed-joint check can PASS: the joint gap in the ledger is 2 feel classes.
+One miss is a fitting choice, not structure: `61813 bore on carrier-2 hubs` (hand) is a printed hub in a
+bought bearing, and its interference comes from `od` (outside growth), which the fit keeps at the prior
+0.05 mm.
 
-The gears match: both rev 1.6 stages are predicted tight. The rev 1.4 PETG-CF gears ran freely, but with the
-prior flank growth (0.05 mm) the bench predicts them tight (p_bind 1.00). Only a flank growth of 0 to 0.01 mm
-reproduces them. That is consistent, not validated, and it is why the gear gap in the ledger is 1.0.
+What the model lacks is likely the elephant-foot lip (it only enters the entry clearance, not the feel),
+out-of-round or warped large rings, and the real engaged lengths.
+
+What the store holds after this run: no process params (the P2S-PLA fit was withheld, so P2S-PLA prints stay
+on the prior), the effort per point, and the ledger pairs. The pairs make the gaps honest: joints `feel_rank`
+2 feel classes, gears `p_bind` 1.0.
+
+The gear model with the prior flank growth (0.05 mm) scored 1 of 2 builds: rev 1.6 tight (right), rev 1.4
+tight (wrong: it ran freely). Only a flank growth of 0 to 0.01 mm reproduces rev 1.4, which is CONSISTENT
+(not validated).
 
 ## Arm check (older, separate)
 
