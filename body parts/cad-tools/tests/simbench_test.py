@@ -6,7 +6,8 @@ import traceback
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
-from cadkit.simbench.design import load_spec  # noqa: E402
+from cadkit.simbench.design import load_spec, Joint  # noqa: E402
+from cadkit.simbench import process as pr  # noqa: E402
 
 SPEC = os.path.join(HERE, "..", "..", "shoulder", "shoulder rev1.7", "checks", "gear_fit_spec.json")
 
@@ -29,6 +30,37 @@ def test_load_spec_steel_process():
     assert j.shaft == 85.0 and j.shaft_band_um == [-5, 0]
     j = next(j for j in load_spec(SPEC).joints if j.name == "ring-2 in cartridge")
     assert j.shaft == 84.4
+
+
+def test_hole_loss_size_dependent():
+    """Small printed holes lose more diameter than big ones."""
+    p = pr.prior("fdm:p2s:petg")
+    assert pr.hole_loss(p, 3) > pr.hole_loss(p, 8) > pr.hole_loss(p, 85)
+    assert pr.hole_loss(p, 85) < 0.08
+
+
+def test_unknown_process_falls_back_to_prior():
+    """A printer with no stored fit must not borrow another printer's fit."""
+    class Store:
+        def params(self, model, key):
+            return dict(a=0.2, b=0.3, od=0.05, flank=0.05, foot=0.15, sd=0.05, e_eff=0.5, hand_n=200) if key == "fdm:p2s:petg" else None
+    assert pr.params_for("fdm:newprinter:pla", Store()).basis == "prior"
+    assert pr.params_for("fdm:p2s:petg", Store()).basis == "measured"
+    assert pr.params_for("cnc-iso", None).basis == "prior-iso"
+    assert pr.params_for("bought", None).basis == "prior-iso"
+
+
+def test_fit_recovers_synthetic():
+    """fit finds a=0.1, b=0.2 from hand/press feels over 12 joints."""
+    truth = pr.ProcessParams(a=0.1, b=0.2, od=0.05, flank=0.05, foot=0.15, sd=0.05, e_eff=0.5, hand_n=200, basis="x")
+    obs = []
+    for i, d in enumerate([3, 4, 5, 6, 8, 10, 12, 16, 25, 40, 60, 85]):
+        eps = 0.02 if i % 2 else -0.02
+        j = Joint("j", d, d - pr.hole_loss(truth, d) - truth.od + eps, "h", "s")
+        obs.append({"joint": j, "feel": pr._feel(truth, j)})
+    p = pr.fit(obs, "fdm:p2s:petg")
+    assert abs(p.a - 0.1) <= 0.04 and abs(p.b - 0.2) <= 0.04, (p.a, p.b)
+    assert p.basis == "measured"
 
 
 def main():
