@@ -35,6 +35,16 @@ class Store:
         """Store a parameter dict for (model, key); call save() to persist."""
         self._params.setdefault(model, {})[key] = dict(d)
 
+    def entries(self, model):
+        """All stored parameter dicts of one model, {key: dict} (empty when none)."""
+        return dict(self._params.get(model, {}))
+
+    def drop_pairs(self, build):
+        """Remove every predicted/measured pair of one build, so a refit replaces its pairs instead of repeating them."""
+        for quantities in self._pairs.values():
+            for q, pairs in quantities.items():
+                quantities[q] = [p for p in pairs if p["build"] != build]
+
     def add_pair(self, model, quantity, predicted, measured, build):
         """Record one predicted/measured pair for a quantity, tagged with its build."""
         self._pairs.setdefault(model, {}).setdefault(quantity, []).append(

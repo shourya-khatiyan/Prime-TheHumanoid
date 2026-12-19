@@ -96,7 +96,8 @@ def _default_process(material):
 def load_spec(path, process=None):
     """Read a spec JSON file, or a spec dict, into a Design.
 
-    process sets the process of non-bought sides when the spec has no parts list.
+    process sets the process of non-bought sides when the spec has no parts list; without it the spec's own
+    "process" key is used, else the material's default.
     """
     if isinstance(path, dict):
         raw = path
@@ -104,7 +105,7 @@ def load_spec(path, process=None):
         with open(path, encoding="utf-8") as f:
             raw = json.load(f)
     material = raw.get("material", "PLA")
-    proc = process or _default_process(material)
+    proc = process or raw.get("process") or _default_process(material)
     parts = {p["name"]: Part(p["name"], p["material"], p["process"]) for p in raw.get("parts", [])}
     joints = []
     for jt in raw["joints"]:

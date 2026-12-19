@@ -13,7 +13,7 @@ import sys
 from pathlib import Path
 
 import _common as C  # noqa: F401  (puts cadkit on sys.path)
-from cadkit.simbench import ingest
+from cadkit.simbench import hindcast, ingest
 from cadkit.simbench.approval import approve, overall_verdict, write_approval
 from cadkit.simbench.design import load_spec
 from cadkit.simbench.ledger import Store
@@ -66,23 +66,18 @@ def cmd_observe(a):
 
 
 def cmd_calibrate(a):
-    """Read odrive reports, attribute them to builds and print what was done."""
+    """Read odrive reports, attribute them to builds, refit from reports and observations, print the hindcast."""
     st = _store(a.store)
     folder = Path(a.reports or st.root / "reports")
-    if not folder.is_dir():
-        print(f"no reports folder at {folder} (give one with --reports DIR)")
-        return 2
-    reports, log = ingest.read_reports(folder)
+    if folder.is_dir():
+        reports, log = ingest.read_reports(folder)
+    else:  # observations alone can still be fitted
+        reports, log = [], [f"no reports folder at {folder} (give one with --reports DIR); fitting observations only"]
     by_tag, log2 = ingest.attribute(st, reports)
     for line in [*log, *log2]:
         print(line)
     print(f"{len(reports)} reports, {len(by_tag)} builds with data")
-    try:
-        from cadkit.simbench import hindcast  # fitting lives in the calibration module
-    except ImportError:
-        print("fitting: see Task 11")
-        return 0
-    return hindcast.run(st, by_tag) or 0
+    return hindcast.run(st, by_tag)
 
 
 def main():

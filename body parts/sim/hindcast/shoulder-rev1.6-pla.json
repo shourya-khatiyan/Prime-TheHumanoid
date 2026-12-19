@@ -1,0 +1,704 @@
+{
+  "_hindcast": "Hindcast spec: shoulder rev1.6/print-feedback/gear_fit_spec.json plus name and process; assembly = the ASSEMBLY table of the rev 1.6 cad/gen_actuator_3mf.py (read as text), with the hard-step hints of rev 1.7 STEP_HINTS on the same labels.",
+  "_about": "Shoulder rev 1.6 as drawn in cad/gen_actuator_3mf.py (2026-12-02 export). Sizes are the STL sizes. 'reported' is the 2026-12-19 PLA build on the P2S. Steel keys follow the VAYN-SH16 milling drawings. length / hub_od / shaft_id feed the push-force estimate; a hole in a plate uses hub_od = 3 x d (approximation). Dowels in open slots have no force estimate.",
+  "material": "PLA",
+  "stages": [
+    {
+      "name": "stage 1",
+      "zs": 18,
+      "zp": 36,
+      "zr": 90,
+      "m": 0.8,
+      "n": 3,
+      "ds": 0.025,
+      "ring_joint": "ring-1 in housing",
+      "ring_root_d": 74.0,
+      "housing_od": 100.0,
+      "ring_material": "20MnCr5",
+      "housing_material": "6082-T6",
+      "steel_tol": {
+        "grade": 8,
+        "pin_tp": 0.02,
+        "ring_coax": 0.03,
+        "distortion_cases": [
+          0.0,
+          0.01,
+          0.02,
+          0.03
+        ]
+      }
+    },
+    {
+      "name": "stage 2",
+      "zs": 18,
+      "zp": 27,
+      "zr": 72,
+      "m": 1.0,
+      "n": 3,
+      "ds": 0.025,
+      "ring_joint": "ring-2 in cartridge",
+      "ring_root_d": 74.5,
+      "housing_od": 89.0,
+      "ring_material": "20MnCr5",
+      "housing_material": "20MnCr5",
+      "steel_tol": {
+        "grade": 8,
+        "pin_tp": 0.02,
+        "ring_coax": 0.03,
+        "distortion_cases": [
+          0.0,
+          0.01,
+          0.02,
+          0.03
+        ]
+      }
+    }
+  ],
+  "joints": [
+    {
+      "name": "ring-1 in housing",
+      "hole": 85.0,
+      "shaft": 85.0,
+      "reported": "pressed, no hammer",
+      "steel": {
+        "hole_code": "K6",
+        "shaft_code": "h5",
+        "hole_mat": "6082-T6",
+        "shaft_mat": "20MnCr5",
+        "mu": 0.15
+      },
+      "length": 15.35,
+      "hub_od": 100.0,
+      "shaft_id": 74.0,
+      "shaft_bed_leads": true
+    },
+    {
+      "name": "ring-2 in cartridge",
+      "hole": 85.0,
+      "shaft": 84.4,
+      "reported": "hammer (ring-2 or its dowels)",
+      "steel": {
+        "shaft": 85.0,
+        "hole_band_um": [
+          0,
+          0
+        ],
+        "shaft_band_um": [
+          -5,
+          0
+        ],
+        "hole_mat": "20MnCr5",
+        "shaft_mat": "20MnCr5",
+        "mu": 0.15
+      },
+      "length": 10.4,
+      "hub_od": 89.0,
+      "shaft_id": 74.5,
+      "shaft_bed_leads": true
+    },
+    {
+      "name": "cartridge spigot in housing",
+      "hole": 89.0,
+      "shaft": 89.0,
+      "reported": "hammer",
+      "steel": {
+        "hole_code": "G7",
+        "shaft_code": "h6",
+        "hole_mat": "6082-T6",
+        "shaft_mat": "20MnCr5",
+        "mu": 0.15
+      },
+      "length": 24.0,
+      "hub_od": 100.0,
+      "shaft_id": 85.0,
+      "shaft_bed_leads": true,
+      "hole_bed_entry": true
+    },
+    {
+      "name": "plate plug in housing",
+      "hole": 94.5,
+      "shaft": 93.9,
+      "reported": "hammer",
+      "steel": {
+        "skip": true,
+        "mu": 0.15
+      },
+      "length": 12.4,
+      "hub_od": 100.0,
+      "shaft_id": 87.9,
+      "shaft_bed_leads": true
+    },
+    {
+      "name": "61813 OD in cartridge bore",
+      "hole": 85.0,
+      "shaft": 85.0,
+      "shaft_bought": true,
+      "shaft_band_um": [
+        -15,
+        0
+      ],
+      "reported": "no hammer",
+      "steel": {
+        "hole_band_um": [
+          3,
+          25
+        ],
+        "hole_mat": "20MnCr5",
+        "shaft_mat": "100Cr6",
+        "mu": 0.15
+      },
+      "length": 10.0,
+      "hub_od": 89.0,
+      "shaft_id": 80.3,
+      "shaft_mat": "100Cr6",
+      "hole_bed_entry": true
+    },
+    {
+      "name": "61813 bore on carrier-2 hubs",
+      "hole": 65.0,
+      "shaft": 65.0,
+      "hole_bought": true,
+      "hole_band_um": [
+        -15,
+        0
+      ],
+      "reported": "no hammer",
+      "steel": {
+        "shaft_band_um": [
+          -7,
+          6
+        ],
+        "hole_mat": "100Cr6",
+        "shaft_mat": "20MnCr5",
+        "mu": 0.15
+      },
+      "length": 10.0,
+      "hub_od": 71.4,
+      "shaft_id": 23.0,
+      "hole_mat": "100Cr6",
+      "shaft_bed_leads": true
+    },
+    {
+      "name": "HK0810 cup in planet bore",
+      "hole": 12.0,
+      "shaft": 12.0,
+      "shaft_bought": true,
+      "reported": "no hammer",
+      "steel": {
+        "hole_band_um": [
+          -20,
+          -9
+        ],
+        "hole_mat": "20MnCr5",
+        "shaft_mat": "100Cr6",
+        "mu": 0.15
+      },
+      "length": 10.0,
+      "hub_od": 24.5,
+      "shaft_id": 11.0,
+      "shaft_mat": "100Cr6"
+    },
+    {
+      "name": "planet pin in rear carrier (R7)",
+      "hole": 8.0,
+      "shaft": 8.0,
+      "shaft_bought": true,
+      "shaft_code": "h6",
+      "reported": "hammer",
+      "steel": {
+        "hole_band_um": [
+          -28,
+          -13
+        ],
+        "hole_mat": "20MnCr5",
+        "shaft_mat": "100Cr6",
+        "mu": 0.15
+      },
+      "length": 6.0,
+      "hub_od": 24.0,
+      "shaft_mat": "100Cr6"
+    },
+    {
+      "name": "carrier front half on pins (H7)",
+      "hole": 8.0,
+      "shaft": 8.0,
+      "shaft_bought": true,
+      "shaft_code": "h6",
+      "reported": "hammer",
+      "steel": {
+        "hole_code": "H7",
+        "hole_mat": "20MnCr5",
+        "shaft_mat": "100Cr6",
+        "mu": 0.15
+      },
+      "length": 6.0,
+      "hub_od": 24.0,
+      "shaft_mat": "100Cr6",
+      "hole_bed_entry": true
+    },
+    {
+      "name": "ring-2 radial dowel d3",
+      "hole": 3.0,
+      "shaft": 3.0,
+      "shaft_bought": true,
+      "shaft_code": "m6",
+      "reported": "hammer (ring-2 or its dowels)",
+      "steel": {
+        "hole_code": "H7",
+        "hole_mat": "20MnCr5",
+        "shaft_mat": "100Cr6",
+        "mu": 0.15
+      },
+      "length": 5.0,
+      "hub_od": 9.0,
+      "shaft_mat": "100Cr6"
+    },
+    {
+      "name": "ring-1 dowel d3 in 3.0 slot",
+      "hole": 3.0,
+      "shaft": 3.0,
+      "shaft_bought": true,
+      "shaft_code": "m6",
+      "reported": "no hammer",
+      "steel": {
+        "hole_code": "H7",
+        "mu": 0.15
+      }
+    },
+    {
+      "name": "cartridge dowel d4 in 4.0 slot",
+      "hole": 4.0,
+      "shaft": 4.0,
+      "shaft_bought": true,
+      "shaft_code": "m6",
+      "reported": "hammer (with the cartridge)",
+      "steel": {
+        "hole_code": "H7",
+        "mu": 0.15
+      }
+    }
+  ],
+  "name": "shoulder rev1.6 pla",
+  "process": "fdm:p2s:pla",
+  "assembly": [
+    {
+      "label": "rear plate on the bench, motor face up",
+      "moves": [
+        "8"
+      ],
+      "aligns": 1,
+      "blind": false,
+      "joints": [],
+      "tool": "hand"
+    },
+    {
+      "label": "shim pack onto the plate",
+      "moves": [
+        "48"
+      ],
+      "aligns": 1,
+      "blind": false,
+      "joints": [],
+      "tool": "hand"
+    },
+    {
+      "label": "motor onto the shims, lead exit inside the arc slot",
+      "moves": [
+        "12",
+        "13",
+        "14"
+      ],
+      "aligns": 1,
+      "blind": false,
+      "joints": [],
+      "tool": "hand"
+    },
+    {
+      "label": "4 x M4 stator screws from the rear",
+      "moves": [
+        "11"
+      ],
+      "aligns": 1,
+      "blind": false,
+      "joints": [],
+      "tool": "hand"
+    },
+    {
+      "label": "sun-1 onto the rotor hub",
+      "moves": [
+        "18"
+      ],
+      "aligns": 1,
+      "blind": false,
+      "joints": [],
+      "tool": "hand"
+    },
+    {
+      "label": "4 x M2 sun-1 screws from the front",
+      "moves": [
+        "19"
+      ],
+      "aligns": 1,
+      "blind": false,
+      "joints": [],
+      "tool": "hand"
+    },
+    {
+      "label": "carrier-1 rear half on the bench",
+      "moves": [
+        "21"
+      ],
+      "aligns": 1,
+      "blind": false,
+      "joints": [],
+      "tool": "hand"
+    },
+    {
+      "label": "planet-1 gears with needles and washers",
+      "moves": [
+        "24",
+        "25",
+        "27",
+        "28"
+      ],
+      "aligns": 1,
+      "blind": false,
+      "joints": [],
+      "tool": "hand"
+    },
+    {
+      "label": "planet-1 pins pressed from the front (R7 in the rear half)",
+      "moves": [
+        "26"
+      ],
+      "aligns": 1,
+      "blind": false,
+      "joints": [],
+      "tool": "hand"
+    },
+    {
+      "label": "carrier-1 front half and sun-2 onto the pins (H7)",
+      "moves": [
+        "22"
+      ],
+      "aligns": 1,
+      "blind": false,
+      "joints": [],
+      "tool": "hand"
+    },
+    {
+      "label": "3 x M3 carrier-1 screws",
+      "moves": [
+        "23"
+      ],
+      "aligns": 1,
+      "blind": false,
+      "joints": [],
+      "tool": "hand"
+    },
+    {
+      "label": "carrier-2 rear half on the bench",
+      "moves": [
+        "32"
+      ],
+      "aligns": 1,
+      "blind": false,
+      "joints": [],
+      "tool": "hand"
+    },
+    {
+      "label": "rear 61813 pressed onto the hub from the rear",
+      "moves": [
+        "31"
+      ],
+      "aligns": 1,
+      "blind": false,
+      "joints": [],
+      "tool": "hand"
+    },
+    {
+      "label": "planet-2 pins pressed from the front (R7, onto the shoulder)",
+      "moves": [
+        "38"
+      ],
+      "aligns": 1,
+      "blind": false,
+      "joints": [
+        "planet pin in rear carrier (R7)"
+      ],
+      "tool": "press"
+    },
+    {
+      "label": "planet-2 gears with needles and washers",
+      "moves": [
+        "36",
+        "37",
+        "39",
+        "40"
+      ],
+      "aligns": 1,
+      "blind": false,
+      "joints": [],
+      "tool": "hand"
+    },
+    {
+      "label": "carrier-2 front half on the bench, arm face down",
+      "moves": [
+        "42",
+        "44"
+      ],
+      "aligns": 1,
+      "blind": false,
+      "joints": [],
+      "tool": "hand"
+    },
+    {
+      "label": "front 61813 pressed onto the hub from the rear",
+      "moves": [
+        "41"
+      ],
+      "aligns": 1,
+      "blind": false,
+      "joints": [],
+      "tool": "hand"
+    },
+    {
+      "label": "cartridge on the bench",
+      "moves": [
+        "33"
+      ],
+      "aligns": 1,
+      "blind": false,
+      "joints": [],
+      "tool": "hand"
+    },
+    {
+      "label": "cartridge dowels pressed from the rear",
+      "moves": [
+        "35"
+      ],
+      "aligns": 1,
+      "blind": false,
+      "joints": [],
+      "tool": "hand"
+    },
+    {
+      "label": "ring-2 into the d85 bore from the front",
+      "moves": [
+        "49"
+      ],
+      "aligns": 1,
+      "blind": false,
+      "joints": [],
+      "tool": "hand"
+    },
+    {
+      "label": "2 radial ring-2 dowels (drilled through cartridge and ring together)",
+      "moves": [
+        "50"
+      ],
+      "aligns": 1,
+      "blind": false,
+      "joints": [],
+      "tool": "hand"
+    },
+    {
+      "label": "carrier-2 rear sub-assembly from the rear",
+      "moves": [
+        "c2r"
+      ],
+      "aligns": 1,
+      "blind": false,
+      "joints": [],
+      "tool": "hand"
+    },
+    {
+      "label": "carrier-2 front sub-assembly from the front, onto the pins",
+      "moves": [
+        "c2f"
+      ],
+      "aligns": 4,
+      "blind": false,
+      "joints": [
+        "carrier front half on pins (H7)"
+      ],
+      "tool": "hand"
+    },
+    {
+      "label": "3 x M4 carrier-2 screws",
+      "moves": [
+        "43"
+      ],
+      "aligns": 1,
+      "blind": false,
+      "joints": [],
+      "tool": "hand"
+    },
+    {
+      "label": "housing on the bench, front up",
+      "moves": [
+        "15"
+      ],
+      "aligns": 1,
+      "blind": false,
+      "joints": [],
+      "tool": "hand"
+    },
+    {
+      "label": "ring-1 with its dowels from the front",
+      "moves": [
+        "16",
+        "17"
+      ],
+      "aligns": 1,
+      "blind": false,
+      "joints": [],
+      "tool": "hand"
+    },
+    {
+      "label": "carrier-1 rear thrust washer",
+      "moves": [
+        "20"
+      ],
+      "aligns": 1,
+      "blind": false,
+      "joints": [],
+      "tool": "hand"
+    },
+    {
+      "label": "motor sub-assembly from the rear",
+      "moves": [
+        "motor"
+      ],
+      "aligns": 1,
+      "blind": false,
+      "joints": [],
+      "tool": "hand"
+    },
+    {
+      "label": "8 x M3 radial plate screws",
+      "moves": [
+        "9"
+      ],
+      "aligns": 1,
+      "blind": false,
+      "joints": [],
+      "tool": "hand"
+    },
+    {
+      "label": "carrier-1 sub-assembly from the front: planets find sun-1 and ring-1",
+      "moves": [
+        "c1"
+      ],
+      "aligns": 6,
+      "blind": false,
+      "joints": [],
+      "tool": "hand"
+    },
+    {
+      "label": "carrier-1 front thrust washer",
+      "moves": [
+        "30"
+      ],
+      "aligns": 1,
+      "blind": false,
+      "joints": [],
+      "tool": "hand"
+    },
+    {
+      "label": "wave spring onto ring-1",
+      "moves": [
+        "29"
+      ],
+      "aligns": 1,
+      "blind": false,
+      "joints": [],
+      "tool": "hand"
+    },
+    {
+      "label": "cartridge sub-assembly from the front: sun-2 finds planet-2",
+      "moves": [
+        "cart"
+      ],
+      "aligns": 6,
+      "blind": true,
+      "joints": [
+        "cartridge spigot in housing",
+        "cartridge dowel d4 in 4.0 slot"
+      ],
+      "tool": "hand"
+    },
+    {
+      "label": "8 x M3 cartridge screws",
+      "moves": [
+        "34"
+      ],
+      "aligns": 1,
+      "blind": false,
+      "joints": [],
+      "tool": "hand"
+    },
+    {
+      "label": "front cover and hall sensor",
+      "moves": [
+        "45",
+        "46"
+      ],
+      "aligns": 1,
+      "blind": false,
+      "joints": [],
+      "tool": "hand"
+    },
+    {
+      "label": "8 x M2.5 cover screws",
+      "moves": [
+        "47"
+      ],
+      "aligns": 1,
+      "blind": false,
+      "joints": [],
+      "tool": "hand"
+    },
+    {
+      "label": "encoder board and chip from the rear",
+      "moves": [
+        "3",
+        "4"
+      ],
+      "aligns": 1,
+      "blind": false,
+      "joints": [],
+      "tool": "hand"
+    },
+    {
+      "label": "4 x M3 button board screws",
+      "moves": [
+        "5"
+      ],
+      "aligns": 1,
+      "blind": false,
+      "joints": [],
+      "tool": "hand"
+    },
+    {
+      "label": "encoder lid from the rear",
+      "moves": [
+        "1"
+      ],
+      "aligns": 1,
+      "blind": false,
+      "joints": [],
+      "tool": "hand"
+    },
+    {
+      "label": "4 x M2 lid screws",
+      "moves": [
+        "2"
+      ],
+      "aligns": 1,
+      "blind": false,
+      "joints": [],
+      "tool": "hand"
+    }
+  ]
+}

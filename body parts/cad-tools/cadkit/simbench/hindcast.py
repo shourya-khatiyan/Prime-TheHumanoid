@@ -1,0 +1,282 @@
+"""Hindcast suite and calibration loop: refit printed-part params from real builds and re-run the known builds.
+
+The hindcast is the bench's own acceptance test. Every observed joint is predicted by a fit on the other
+joints only (leave-one-out), so a match is never the fit repeating its own input.
+"""
+
+import itertools
+from dataclasses import asdict, replace
+from pathlib import Path
+
+import numpy as np
+from scipy.optimize import minimize
+
+from . import ingest, thermal
+from . import process as pr
+from .assembly import score_assembly
+from .design import load_spec
+from .gearstack import simulate_gears
+from .joints import simulate_joint
+from .ledger import DEFAULT_ROOT
+from .verdict import load_limits
+
+HINDCAST_DIR = DEFAULT_ROOT.parent / "hindcast"
+REPO = DEFAULT_ROOT.parents[2]
+MATCH_MIN = 0.9  # acceptance threshold for joint feels; never loosened to make a case pass
+TIGHT = 0.5      # a stage is tight when a mesh binds in more than half the draws
+EFFORT_STATUS = "calibrated, not validated (1 build)"
+GEARS_OWN_FLANK = "consistent, not validated"
+_RANK = {"hand": 0, "press": 1, "hammer": 2}
+# fitted params with their bounds and grid; foot is left out because the joint feel never depends on it
+_KEYS = ("a", "b", "e_eff", "hand_n")
+_LO, _HI = np.array([0.0, 0.0, 0.1, 50.0]), np.array([0.3, 0.4, 1.0, 400.0])
+_GRID = [np.linspace(lo, hi, k) for lo, hi, k in zip(_LO, _HI, (7, 5, 4, 4))]
+_FLANKS = np.round(np.arange(0.0, 0.1001, 0.005), 3)
+
+
+class _OneProcess:
+    """Stand-in store that knows params p for one process key and nothing else."""
+
+    def __init__(self, process, p):
+        self.key, self.d = process, {k: v for k, v in asdict(p).items() if k != "basis"}
+
+    def params(self, model, key):
+        """The candidate params for ("process", our key), else None."""
+        return self.d if (model, key) == ("process", self.key) else None
+
+
+def _feels(design, joints, p, process, n, cap):
+    """Feel class of each joint when `process` parts come out with params p."""
+    st = _OneProcess(process, p)
+    return [simulate_joint(design, j, st, n=n, press_capacity_n=cap).feel for j in joints]
+
+
+def predict_feels(design, joints, p, process, n=4000):
+    """Feel class (hand | press | hammer) of each joint, by the force-aware joint model, with params p for `process`."""
+    return _feels(design, joints, p, process, n, load_limits(design).get("press_capacity_n", 20000.0))
+
+
+def fit_process_with_joints(design, observations, process, n=600):
+    """Fit a, b, e_eff and hand_n of `process` so the joint model reproduces the observed feels.
+
+    observations: [{"joint": Joint, "feel": hand|press|hammer}]; other entries (coupons) are ignored here,
+    process.fit handles those. Cost = feel mismatches, ties broken by the summed rank difference. Bounded
+    grid (ties go to the centre of the best cells), then Nelder-Mead. foot is not fitted: the feel does not
+    depend on it. Returns ProcessParams (basis "measured"), or the prior when there are no joints.
+    """
+    base = pr.prior(process)
+    obs = [o for o in observations if "joint" in o]
+    if not obs:
+        return base
+    joints, want = [o["joint"] for o in obs], np.array([_RANK[o["feel"]] for o in obs])
+    cap = load_limits(design).get("press_capacity_n", 20000.0)
+
+    def cost(x):
+        p = replace(base, **dict(zip(_KEYS, np.clip(x, _LO, _HI).tolist())))
+        got = np.array([_RANK[f] for f in _feels(design, joints, p, process, n, cap)])
+        return float(np.sum(got != want) + np.sum(np.abs(got - want)) / (2 * len(want) + 1))
+
+    cells = np.array(list(itertools.product(*_GRID)))
+    costs = np.array([cost(c) for c in cells])
+    best = cells[costs == costs.min()]
+    start = best.mean(axis=0)
+    if cost(start) > costs.min():  # the centre of separate best cells can fall outside them
+        start = best[np.argmin(np.linalg.norm((best - start) / (_HI - _LO), axis=1))]
+    res = minimize(cost, start, method="Nelder-Mead", options={"maxfev": 200})
+    x = np.clip(res.x, _LO, _HI) if res.fun <= cost(start) else start
+    return replace(base, **{k: float(v) for k, v in zip(_KEYS, x)}, basis="measured")
+
+
+def leave_one_out(design, observations, process, n=600):
+    """[(joint name, observed feel, predicted feel)], each joint predicted by a fit on all the other joints."""
+    out = []
+    for i, o in enumerate(observations):
+        p = fit_process_with_joints(design, observations[:i] + observations[i + 1:], process, n)
+        out.append((o["joint"].name, o["feel"], predict_feels(design, [o["joint"]], p, process)[0]))
+    return out
+
+
+def stage_bind(design, p, process):
+    """{stage name: highest mesh binding probability} from the gear Monte Carlo with params p for `process`."""
+    out = {}
+    for m in simulate_gears(design, _OneProcess(process, p)).meshes:
+        out[m.stage] = max(out.get(m.stage, 0.0), m.p_bind)
+    return out
+
+
+def _state(p_bind):
+    return "tight" if p_bind > TIGHT else "free"
+
+
+def evaluate(obs, design, n=600):
+    """Hindcast of one observation on its design; returns the case dict (see run_hindcast).
+
+    Joints: leave-one-out match rate and confusion {observed: {predicted: count}}; the final params are fitted
+    on all joints. Gears: predicted with those params (prior params without joints), never with the gear
+    observation itself. A case without joints also gets the flank range that reproduces its own gear
+    observation ("consistent, not validated"). Effort per point comes from build_hours x people.
+    """
+    process = obs.get("process") or next((p.process for p in design.parts.values() if p.process.startswith("fdm:")), None)
+    jobs = ingest.to_process_observations({"joints": obs.get("joints", {})}, design)
+    loo = leave_one_out(design, jobs, process, n) if jobs and process else []
+    p = fit_process_with_joints(design, jobs, process, n) if jobs and process else pr.params_for(process or "cnc-iso", None)
+    confusion = {}
+    for _, seen, got in loo:
+        row = confusion.setdefault(seen, {})
+        row[got] = row.get(got, 0) + 1
+    match = sum(s == g for _, s, g in loo) / len(loo) if loo else None
+    seen_gears = obs.get("gears", {})
+    bind = stage_bind(design, p, process) if design.stages else {}
+    case = {"process": process, "params": p, "loo": loo, "match_rate": match, "confusion": confusion,
+            "p_bind": bind, "gears": {s: _state(b) for s, b in bind.items()}}
+    if loo or not seen_gears or not bind:
+        case["gears_match"] = all(case["gears"].get(s) == v for s, v in seen_gears.items())
+        case["gears_status"] = "hindcast" if seen_gears else "no gear observation"
+    else:  # nothing to fit the gears' process on: check only that some flank of its own explains them
+        ok = [float(f) for f in _FLANKS
+              if all(_state(b) == seen_gears.get(s, _state(b)) for s, b in stage_bind(design, replace(p, flank=f), process).items())]
+        case["flank_mm"] = [min(ok), max(ok)] if ok else None
+        case["gears_match"] = bool(ok)
+        case["gears_status"] = GEARS_OWN_FLANK if ok else "inconsistent"
+        if ok:
+            case["gears"] = {s: _state(b) for s, b in stage_bind(design, replace(p, flank=ok[-1]), process).items()}
+    if obs.get("build_hours") and obs.get("people") and design.steps:
+        st = _OneProcess(process, p) if process else None
+        asm = score_assembly(design, {j.name: simulate_joint(design, j, st) for j in design.joints})
+        case["effort_h_per_point"] = obs["build_hours"] * obs["people"] / asm.effort
+        case["effort_status"] = EFFORT_STATUS
+    else:
+        case["effort_h_per_point"], case["effort_status"] = None, "no build time recorded"
+    case["pass"] = bool(case["gears_match"] and (match is None or match >= MATCH_MIN))
+    return case
+
+
+def _path(p):
+    """A path as given, else relative to the repo root; None when neither exists."""
+    for q in (Path(p), REPO / p):
+        if q.exists():
+            return q
+    return None
+
+
+def load_design(path, process=None):
+    """Design from a spec .json (process overrides its own) or a generator .py; None when it cannot be read."""
+    q = _path(path) if path else None
+    if q is None:
+        return None
+    if q.suffix.lower() == ".json":
+        return load_spec(str(q), process)
+    if q.suffix.lower() == ".py":
+        from .step_design import design_from_generator  # heavy import, only when needed
+        return design_from_generator(q)
+    return None
+
+
+def _obs_design(store, obs):
+    """Design of an observation: its own "design" key, else the design of the build with the same tag."""
+    path = obs.get("design") or next((b["design"] for b in store.builds if b["tag"] == obs["tag"]), None)
+    return load_design(path, obs.get("process"))
+
+
+def run_hindcast(store, folder=HINDCAST_DIR):
+    """Re-run every hindcast case (an observation YAML in folder with a "design" key); returns {tag: case}.
+
+    case: process, params, loo, match_rate (None without joints), confusion, p_bind, gears, gears_match,
+    gears_status, effort_h_per_point, effort_status, pass (match_rate >= 0.9 and gears_match), plus flank_mm
+    for a case without joints. Only the store's effort per point is written (under ("assembly", design name));
+    the cases never read fitted params from the store, so a past calibration cannot leak into them.
+    """
+    out = {}
+    for f in sorted(Path(folder).glob("*.yaml")):
+        obs = ingest.load_observation(f)
+        design = load_design(obs.get("design"), obs.get("process"))
+        if design is None:
+            raise ValueError(f"{f.name}: design {obs.get('design')!r} not found")
+        case = evaluate(obs, design)
+        if case["effort_h_per_point"] is not None:
+            store.set_params("assembly", design.name, {"effort_h_per_point": case["effort_h_per_point"], "build": obs["tag"]})
+        out[obs["tag"]] = case
+    return out
+
+
+def format_hindcast(result):
+    """Plain-text lines for a run_hindcast result."""
+    lines = []
+    for tag, c in result.items():
+        lines.append(f"hindcast {tag}: {'PASS' if c['pass'] else 'FAIL'}")
+        if c["match_rate"] is not None:
+            lines.append(f"  joints: {c['match_rate']:.0%} match leave-one-out ({len(c['loo'])} joints, need >= {MATCH_MIN:.0%})")
+            for seen, row in c["confusion"].items():
+                lines.append(f"    observed {seen}: " + ", ".join(f"predicted {k} {v}" for k, v in sorted(row.items())))
+            for name, seen, got in c["loo"]:
+                lines.append(f"    {'ok  ' if seen == got else 'MISS'} {name}: observed {seen}, predicted {got}")
+            p = c["params"]
+            lines.append(f"  fit on all joints: a {p.a:.3f}, b {p.b:.3f}, e_eff {p.e_eff:.2f}, hand_n {p.hand_n:.0f} N")
+        for s, state in c["gears"].items():
+            if c.get("flank_mm"):
+                lines.append(f"  gears {s}: {state} with its own flank ({c['gears_status']}); "
+                             f"with the process params p_bind {c['p_bind'][s]:.2f}")
+            else:
+                lines.append(f"  gears {s}: {state} (p_bind {c['p_bind'][s]:.2f}, {c['gears_status']})")
+        if "flank_mm" in c:
+            lines.append(f"  flank growth that reproduces it: {c['flank_mm']} mm")
+        if c["effort_h_per_point"] is not None:
+            lines.append(f"  effort: {c['effort_h_per_point']:.3f} h per point, {c['effort_status']}")
+    return lines
+
+
+def _fit_reports(store, design, reports, log):
+    """Store thermal params and friction from one build's odrive reports, under the design name."""
+    therm = [r["body"] for r in reports if r["kind"].startswith("thermal")]
+    if therm:
+        try:
+            p = thermal.fit_thermal(therm)
+            store.set_params("thermal", design.name, {k: getattr(p, k) for k in ("r_wh", "r_ha", "c_w", "c_h", "basis")})
+            log.append(f"  thermal fitted from {len(therm) - len(p.rejected)} reports")
+        except ValueError as e:
+            log.append(f"  thermal not fitted: {e}")
+    fric = [r for r in reports if r["kind"] == "friction" and "coulomb_nm" in r["body"]]
+    if fric:
+        b = max(fric, key=lambda r: r["time"])["body"]
+        store.set_params("friction", design.name, {"coulomb_nm": b["coulomb_nm"],
+                                                   "viscous_nm_per_turn_s": b.get("viscous_nm_per_turn_s", 0.0)})
+        log.append(f"  friction from {max(fric, key=lambda r: r['time'])['file']}")
+
+
+def run(store, by_tag):
+    """sim calibrate's fitting step: refit from observations and attributed reports, save, print the hindcast.
+
+    Per stored observation: fit its process params on all joints and store them; replace its ledger pairs
+    (joints feel_rank from the leave-one-out, gears p_bind vs observed 1/0). Per build with reports: thermal
+    and friction. Returns 0.
+    """
+    log = []
+    for tag, obs in sorted(store.entries("observation").items()):
+        design = _obs_design(store, obs)
+        if design is None:
+            log.append(f"{tag}: no design (add 'design:' to the observation or tag the build); not fitted")
+            continue
+        c = evaluate(obs, design)
+        store.drop_pairs(tag)
+        if c["loo"]:
+            store.set_params("process", c["process"], {k: v for k, v in asdict(c["params"]).items() if k != "basis"})
+            log.append(f"{tag}: {c['process']} fitted on {len(c['loo'])} joints")
+        for _, seen, got in c["loo"]:
+            store.add_pair("joints", "feel_rank", _RANK[got], _RANK[seen], tag)
+        for s, state in obs.get("gears", {}).items():
+            if s in c["p_bind"]:
+                store.add_pair("gears", "p_bind", c["p_bind"][s], 1.0 if state == "tight" else 0.0, tag)
+    for tag, reports in sorted(by_tag.items()):
+        b = next((b for b in store.builds if b["tag"] == tag), None)
+        design = load_design(b["design"]) if b else None
+        if design is None:
+            log.append(f"{tag}: design {b['design'] if b else '?'} not readable; reports not used")
+            continue
+        log.append(f"{tag}: {len(reports)} reports")
+        _fit_reports(store, design, reports, log)
+    store.save()
+    result = run_hindcast(store)
+    store.save()
+    for line in log + format_hindcast(result):
+        print(line)
+    return 0

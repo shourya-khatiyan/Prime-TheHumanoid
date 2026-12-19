@@ -607,6 +607,79 @@ def test_cli_build_observe_calibrate():
         assert json.load(open(os.path.join(store, "params.json")))["observation"]["T1"]["tag"] == "T1"
 
 
+HINDCAST = os.path.join(HERE, "..", "..", "sim", "hindcast")
+_HC = {}
+
+
+def _hindcast():
+    """run_hindcast on a temp store, computed once for the tests below; returns (result, stored effort params)."""
+    if not _HC:
+        import tempfile
+        from cadkit.simbench.hindcast import run_hindcast
+        from cadkit.simbench.ledger import Store
+        with tempfile.TemporaryDirectory() as tmp:
+            st = Store(tmp)
+            _HC["r"] = run_hindcast(st)
+            _HC["effort"] = st.params("assembly", "shoulder rev1.6 pla")
+    return _HC["r"], _HC["effort"]
+
+
+def test_hindcast_rev16():
+    """Acceptance: rev 1.6 joint feels match >= 90 % leave-one-out, and both gear stages come out tight."""
+    r = _hindcast()[0]["shoulder-rev1.6-pla"]
+    assert sum(sum(row.values()) for row in r["confusion"].values()) == 10, r["confusion"]
+    assert r["match_rate"] >= 0.9, (r["match_rate"], r["confusion"])
+    assert r["gears_match"] is True, r["gears"]
+    assert r["pass"] is True
+
+
+def test_hindcast_rev16_effort_calibrated_not_validated():
+    """Effort per point is fitted to the one build with a time, stored, and never reported as validated."""
+    r, stored = _hindcast()
+    r = r["shoulder-rev1.6-pla"]
+    assert r["effort_h_per_point"] > 0 and r["effort_status"] == "calibrated, not validated (1 build)"
+    assert abs(stored["effort_h_per_point"] - r["effort_h_per_point"]) < 1e-12
+
+
+def test_hindcast_rev14_gears_free_with_own_flank():
+    """Rev 1.4 PETG-CF gears ran freely: some flank growth of its own frees both stages (consistent, not validated)."""
+    r = _hindcast()[0]["shoulder-rev1.4-print"]
+    assert r["gears_match"] is True and r["gears_status"] == "consistent, not validated"
+    assert all(s == "free" for s in r["gears"].values()), r["gears"]
+    assert r["match_rate"] is None and r["pass"] is True
+
+
+def test_fit_process_with_joints_recovers_feels():
+    """The force-aware fit reproduces feels made by known params on rev 1.6 joints (cost 0)."""
+    from dataclasses import replace
+    from cadkit.simbench.hindcast import fit_process_with_joints, predict_feels
+    d = load_spec(SPEC16, process="fdm:p2s:pla")
+    truth = replace(pr.prior("fdm:p2s:pla"), a=0.15, hand_n=300.0)
+    joints = [j for j in d.joints if j.length and j.hub_od]
+    obs = [{"joint": j, "feel": f} for j, f in zip(joints, predict_feels(d, joints, truth, "fdm:p2s:pla", n=600))]
+    p = fit_process_with_joints(d, obs, "fdm:p2s:pla", n=600)
+    assert p.basis == "measured"
+    assert predict_feels(d, joints, p, "fdm:p2s:pla", n=600) == [o["feel"] for o in obs]
+
+
+def test_cli_calibrate_fits_observation():
+    """calibrate without a reports folder fits the observed process, writes ledger pairs and prints the hindcast."""
+    import json
+    import subprocess
+    import tempfile
+    with tempfile.TemporaryDirectory() as tmp:
+        store = os.path.join(tmp, "cal")
+        for a in (["observe", os.path.join(HINDCAST, "shoulder-rev1.6-pla.yaml")], ["calibrate"]):
+            r = subprocess.run([CAD_PY, SIM_CLI, *a, "--store", store], capture_output=True, text=True,
+                               cwd=os.path.join(HERE, "..", "..", ".."))
+            assert r.returncode == 0, r.stdout + r.stderr
+        assert "hindcast shoulder-rev1.6-pla" in r.stdout, r.stdout
+        params = json.load(open(os.path.join(store, "params.json")))
+        assert params["process"]["fdm:p2s:pla"]["hand_n"] > 0
+        ledger = json.load(open(os.path.join(store, "ledger.json")))
+        assert len(ledger["joints"]["feel_rank"]) == 10 and len(ledger["gears"]["p_bind"]) == 2
+
+
 def main():
     """Run every test_* function; exit 1 if any fail."""
     bad = 0
