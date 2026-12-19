@@ -39,6 +39,13 @@ class Store:
         """All stored parameter dicts of one model, {key: dict} (empty when none)."""
         return dict(self._params.get(model, {}))
 
+    def drop_params(self, model, key):
+        """Remove the stored parameter dict for (model, key) if there is one; call save() to persist."""
+        got = self._params.get(model, {})
+        got.pop(key, None)
+        if not got:
+            self._params.pop(model, None)
+
     def drop_pairs(self, build):
         """Remove every predicted/measured pair of one build, so a refit replaces its pairs instead of repeating them."""
         for quantities in self._pairs.values():

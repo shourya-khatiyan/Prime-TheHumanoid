@@ -620,6 +620,7 @@ def _hindcast():
         from cadkit.simbench.ledger import Store
         with tempfile.TemporaryDirectory() as tmp:
             st = Store(tmp)
+            st.set_params("assembly", "shoulder rev1.6 pla", {"effort_h_per_point": 1.0})  # stale: must be dropped
             _HC["r"] = run_hindcast(st, HINDCAST)
             _HC["effort"] = st.params("assembly", "shoulder rev1.6 pla")
     return _HC["r"], _HC["effort"]
@@ -635,11 +636,12 @@ def test_hindcast_rev16():
 
 
 def test_hindcast_rev16_effort_calibrated_not_validated():
-    """Effort per point is fitted to the one build with a time, stored, and never reported as validated."""
+    """Effort per point is computed from the one timed build, never called validated, and withheld while the case fails."""
     r, stored = _hindcast()
     r = r["shoulder-rev1.6-pla"]
-    assert r["effort_h_per_point"] > 0 and r["effort_status"] == "calibrated, not validated (1 build)"
-    assert abs(stored["effort_h_per_point"] - r["effort_h_per_point"]) < 1e-12
+    assert r["effort_h_per_point"] > 0
+    assert r["effort_status"] == "calibrated, not validated (1 build), withheld from the store"
+    assert stored is None
 
 
 def test_hindcast_rev14_consistent_never_pass():
@@ -684,7 +686,8 @@ def test_cli_calibrate_fits_observation():
         assert r.returncode == 1, r.stdout + r.stderr
         assert "hindcast shoulder-rev1.6-pla: FAIL" in r.stdout and "process params withheld" in r.stdout, r.stdout
         params = json.load(open(os.path.join(store, "params.json")))
-        assert "process" not in params, params.get("process")
+        assert "process" not in params and "assembly" not in params, params
+        assert "effort withheld: hindcast 0.40 < 0.90" in r.stdout, r.stdout
         ledger = json.load(open(os.path.join(store, "ledger.json")))
         assert len(ledger["joints"]["feel_rank"]) == 10 and len(ledger["gears"]["p_bind"]) == 2
 

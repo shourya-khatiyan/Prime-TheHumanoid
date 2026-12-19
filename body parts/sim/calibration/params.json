@@ -37,11 +37,5 @@
       "joints": {},
       "coupon": {}
     }
-  },
-  "assembly": {
-    "shoulder rev1.6 pla": {
-      "effort_h_per_point": 0.2664298401420959,
-      "build": "shoulder-rev1.6-pla"
-    }
   }
 }

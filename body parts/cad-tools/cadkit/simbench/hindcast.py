@@ -190,8 +190,10 @@ def run_hindcast(store, folder=None):
     a missing folder gives no cases. case: process, params, loo, match_rate (None without joints), confusion,
     p_bind, gears, gears_match, gears_status, effort_h_per_point, effort_status, verdict and pass: PASS/True
     when match_rate >= 0.9 and gears_match, FAIL/False otherwise, and "CONSISTENT (not validated)"/None for a
-    case without joints whose gears are explained only by a flank fitted to itself (flank_mm). Only the store's effort per point is written (under ("assembly", design name));
-    the cases never read fitted params from the store, so a past calibration cannot leak into them.
+    case without joints whose gears are explained only by a flank fitted to itself (flank_mm). The only store
+    write is the effort per point under ("assembly", design name), and only for a PASS case; otherwise any
+    stored effort for that design is removed and effort_status says "withheld from the store". The cases never
+    read fitted params from the store, so a past calibration cannot leak into them.
     """
     out = {}
     for f in sorted(Path(folder or Path(store.root).parent / "hindcast").glob("*.yaml")):
@@ -200,10 +202,20 @@ def run_hindcast(store, folder=None):
         if design is None:
             raise ValueError(f"{f.name}: design {obs.get('design')!r} not found")
         case = evaluate(obs, design)
-        if case["effort_h_per_point"] is not None:
+        if case["effort_h_per_point"] is not None and case["pass"]:
             store.set_params("assembly", design.name, {"effort_h_per_point": case["effort_h_per_point"], "build": obs["tag"]})
+        elif case["effort_h_per_point"] is not None:
+            store.drop_params("assembly", design.name)
+            case["effort_status"] += ", withheld from the store"
         out[obs["tag"]] = case
     return out
+
+
+def _why(c):
+    """Why a case's fit is withheld, e.g. "hindcast 0.40 < 0.90"."""
+    if c["match_rate"] is not None and c["match_rate"] < MATCH_MIN:
+        return f"hindcast {c['match_rate']:.2f} < {MATCH_MIN:.2f}"
+    return f"hindcast {c['verdict']}: gears {'match' if c['gears_match'] else 'do not match'}"
 
 
 def format_hindcast(result):
@@ -229,6 +241,8 @@ def format_hindcast(result):
             lines.append(f"  flank growth that reproduces it: {c['flank_mm']} mm")
         if c["effort_h_per_point"] is not None:
             lines.append(f"  effort: {c['effort_h_per_point']:.3f} h per point, {c['effort_status']}")
+            if "withheld" in c["effort_status"]:
+                lines.append(f"  effort withheld: {_why(c)}")
     return lines
 
 
@@ -271,8 +285,7 @@ def run(store, by_tag):
             store.set_params("process", c["process"], {k: v for k, v in asdict(c["params"]).items() if k != "basis"})
             log.append(f"{tag}: {c['process']} fitted on {len(c['loo'])} joints")
         elif c["loo"]:
-            log.append(f"{tag}: {c['process']} process params withheld: hindcast match {c['match_rate']:.2f} "
-                       f"(need {MATCH_MIN:.2f}), gears {'match' if c['gears_match'] else 'do not match'}")
+            log.append(f"{tag}: {c['process']} process params withheld: {_why(c)}")
         for _, seen, got in c["loo"]:
             store.add_pair("joints", "feel_rank", _RANK[got], _RANK[seen], tag)
         for s, state in obs.get("gears", {}).items():
