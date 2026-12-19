@@ -44,7 +44,7 @@ def _bbox(shape):
     return np.array([b.xmin, b.ymin, b.zmin]), np.array([b.xmax, b.ymax, b.zmax])
 
 
-def _section_points(shape, axis, level, step=0.02):
+def _section_points(shape, axis, level, step=0.01):
     """Points (n, 2) of the shape's section at `level` along `axis`, densified to about `step` mm."""
     from OCP.BRepAdaptor import BRepAdaptor_Curve
     from OCP.BRepAlgoAPI import BRepAlgoAPI_Section
@@ -296,7 +296,7 @@ def design_from_step(step_path, spec_yaml=None):
                        hole_part=hp, shaft_part=ring["name"], shaft_id=2 * ring["r_root"])
             joints.append(rj)
             inferred.append(f"stage {k}: ring seat not found in the STEP; assumed the ring's outside diameter")
-        housing = parts_in[[_key(q) for q in parts_in].index(rj.hole_part)] if rj.hole_part in parts else None
+        housing = next((q for q in parts_in if _key(q) == rj.hole_part), None)
         hod = _bbox(housing.shape)[1] - _bbox(housing.shape)[0] if housing is not None else None
         stages.append(Stage(f"stage {k}", sun["z"], planets[0]["z"], ring["z"], ring["m"], len(planets), 0.04,
                             rj.name, 2 * ring["r_root"], float(max(hod[:2])) if hod is not None else ring["od"] * 1.2,

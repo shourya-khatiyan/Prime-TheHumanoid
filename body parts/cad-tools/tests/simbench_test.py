@@ -443,7 +443,7 @@ def test_load_spec_accepts_dict():
     import json
     raw = json.load(open(SPEC, encoding="utf-8"))
     assert load_spec(raw).stages[0].zr == 90
-    assert load_spec(raw).name == load_spec(SPEC).name or load_spec(raw).name
+    assert len(load_spec(raw).joints) == len(load_spec(SPEC).joints)
 
 
 def test_generator_spec_has_assembly_hints():
@@ -512,6 +512,85 @@ def test_approve_rev17_cli():
         assert j["verdict"] != "PASS"
         assert j["checks"] and all(c["verdict"] != "PASS" for c in j["checks"])
         assert all(c["basis"] in ("prior-iso", "prior") for c in j["checks"])
+
+
+def test_machined_press_fit_is_press_not_hammer():
+    """Rev 1.7 steel pin R7 is a press; the rev 1.6 PLA pin is still a hammer."""
+    from cadkit.simbench.joints import simulate_joint
+    d = load_spec(SPEC, process="cnc-iso")
+    assert simulate_joint(d, _joint(d, "planet pin in rear carrier (R7)"), None).feel == "press"
+    d6 = load_spec(SPEC16, process="fdm:p2s:pla")
+    assert simulate_joint(d6, _joint(d6, "planet pin in rear carrier (R7)"), None).feel == "hammer"
+
+
+def test_overall_verdict_pass_needs_measured():
+    """PASS only when every check is a measured PASS; FAIL beats UNCERTAIN beats PASS_PRIOR."""
+    from cadkit.simbench.approval import overall_verdict
+    from cadkit.simbench.verdict import Check
+
+    def c(v):
+        return Check("x", 0, 1, "max", 1, 0.1, "measured", v)
+    assert overall_verdict([c("PASS"), c("PASS")]) == "PASS"
+    assert overall_verdict([c("PASS"), c("PASS_PRIOR")]) == "PASS_PRIOR"
+    assert overall_verdict([c("PASS_PRIOR"), c("UNCERTAIN")]) == "UNCERTAIN"
+    assert overall_verdict([c("UNCERTAIN"), c("FAIL")]) == "FAIL"
+
+
+def _toothed(z, tip, root, ring=False, h=5.0):
+    """A trapezoid-tooth spur gear, or (ring) a cylinder with that profile cut inside it."""
+    import math
+    import cadquery as cq
+    p = 2 * math.pi / z
+    pts = []
+    for i in range(z):
+        for da, r in ((-0.30, root), (-0.15, tip), (0.15, tip), (0.30, root)):
+            a = (i + da) * p
+            pts.append((r * math.cos(a), r * math.sin(a)))
+    prof = cq.Workplane().polyline(pts).close().extrude(h)
+    return cq.Workplane().circle(20).extrude(h).cut(prof) if ring else prof
+
+
+def test_ring_without_seat_does_not_crash():
+    """A recognised ring with no mating cylinder gets a stage, an assumed seat and an inferred note."""
+    import tempfile
+    from cadkit import stepio
+    from cadkit.simbench.step_design import design_from_step
+    shapes = [("ring", _toothed(24, 11.0, 13.0, ring=True).val()), ("sun", _toothed(8, 5.0, 3.0).val())]
+    for k in range(3):
+        a = 2.094395 * k
+        import math
+        shapes.append((f"planet {k}", _toothed(8, 5.0, 3.0).translate((8 * math.cos(a), 8 * math.sin(a), 0)).val()))
+    with tempfile.TemporaryDirectory() as tmp:
+        path = os.path.join(tmp, "ring.step")
+        stepio.write([stepio.Part(i, n, sh) for i, (n, sh) in enumerate(shapes)], path)
+        d = design_from_step(path)
+    assert len(d.stages) == 1 and d.stages[0].zr == 24 and d.stages[0].n == 3
+    assert any("ring seat not found" in i for i in d.requirements["inferred"])
+
+
+def test_cli_build_observe_calibrate():
+    """build tags a design, observe stores a YAML, calibrate attributes a report to the tag."""
+    import subprocess
+    import tempfile
+    with tempfile.TemporaryDirectory() as tmp:
+        store, reports = os.path.join(tmp, "cal"), os.path.join(tmp, "reports")
+        os.makedirs(reports)
+        with open(os.path.join(reports, "20990101-000000_friction_axis0.json"), "w") as f:
+            f.write('{"kind": "friction"}')
+        obs = os.path.join(tmp, "obs.yaml")
+        with open(obs, "w") as f:
+            f.write("tag: T1\nnotes: fitted fine\n")
+
+        def run(*a):
+            r = subprocess.run([CAD_PY, SIM_CLI, *a, "--store", store], capture_output=True, text=True)
+            assert r.returncode == 0, r.stdout + r.stderr
+            return r.stdout
+        assert "tagged build T1" in run("build", "x.json", "--tag", "T1", "--axis", "0")
+        assert "stored observation for build T1" in run("observe", obs)
+        assert "1 reports, 1 builds with data" in run("calibrate", "--reports", reports)
+        import json
+        assert json.load(open(os.path.join(store, "builds.json")))[0]["tag"] == "T1"
+        assert json.load(open(os.path.join(store, "params.json")))["observation"]["T1"]["tag"] == "T1"
 
 
 def main():

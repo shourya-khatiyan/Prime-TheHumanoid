@@ -6,6 +6,7 @@ import numpy as np
 
 from cadkit import fits, gearcheck, materials
 from cadkit.simbench import process as pr
+from cadkit.simbench.verdict import load_limits
 
 
 @dataclass(frozen=True)
@@ -34,12 +35,13 @@ def _side(design, part_name, d, kind, code, band, store, n, rng):
     return d + rng.uniform(lo, hi, n), mat or "100Cr6", None
 
 
-def simulate_joint(design, joint, store, n=4000, seed=0):
+def simulate_joint(design, joint, store, n=4000, seed=0, press_capacity_n=None):
     """Sample a joint n times; returns a JointResult.
 
     Each side is drawn from its own part's process (FDM: process params; cnc-iso/bought: uniform in the ISO
     code or band). Interference becomes a push force by Lame pressure x area x mu. Feel classes: hand when
-    force <= hand_n or there is clearance, hammer when force > 3 x hand_n or (interference, no length),
+    force <= hand_n or there is clearance, hammer when force > 3 x hand_n (machined or bought sides: above
+    press_capacity_n, default from the limits, 20000 N) or (interference, no length),
     else press. push_n_q999 is None when the joint has no length.
     """
     rng = np.random.default_rng(seed)
@@ -54,13 +56,15 @@ def simulate_joint(design, joint, store, n=4000, seed=0):
     e_s = ms["E"] * (sp.e_eff if sp else 1.0)
     mu = joint.mu if getattr(joint, "mu", None) else (gearcheck.MU_PRESS if fdm else 0.15)
     interf = np.maximum(-c, 0.0)
+    if press_capacity_n is None:
+        press_capacity_n = load_limits(design).get("press_capacity_n", 20000.0)
     has_len = bool(joint.length and joint.hub_od)
     push = None
     if has_len:
         pmpa = fits.press_pressure(interf * 1000, joint.hole, joint.hub_od, joint.shaft_id,
                                    E_hub=e_h, E_shaft=e_s, nu_hub=mh["nu"], nu_shaft=ms["nu"])
         push = pmpa * np.pi * joint.hole * joint.length * mu
-        hammer = push > 3 * hand_n
+        hammer = push > (3 * hand_n if fdm else press_capacity_n)
         hand = (c >= 0) | (push <= hand_n)
     else:
         hammer = c < 0

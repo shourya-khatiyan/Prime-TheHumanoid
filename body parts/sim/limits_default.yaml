@@ -7,3 +7,4 @@ tip_clearance_min: 0.0
 winding_warn_c: 80
 winding_fail_c: 100
 step_grade_max: hard
+press_capacity_n: 20000   # N: most a machined press fit may need before it counts as a hammer fit

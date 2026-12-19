@@ -132,10 +132,11 @@ def _summary(results):
 
 
 def overall_verdict(checks):
-    """Overall verdict: FAIL beats UNCERTAIN beats PASS."""
+    """FAIL beats UNCERTAIN beats PASS_PRIOR; PASS only when every check is a measured PASS."""
     vs = {c.verdict for c in checks}
-    return "FAIL" if "FAIL" in vs else "UNCERTAIN" if "UNCERTAIN" in vs else "PASS" if "PASS" in vs else \
-        "PASS_PRIOR" if "PASS_PRIOR" in vs else "NO CHECKS"
+    if not vs:
+        return "NO CHECKS"
+    return "FAIL" if "FAIL" in vs else "UNCERTAIN" if "UNCERTAIN" in vs else "PASS" if vs == {"PASS"} else "PASS_PRIOR"
 
 
 def _group(name):

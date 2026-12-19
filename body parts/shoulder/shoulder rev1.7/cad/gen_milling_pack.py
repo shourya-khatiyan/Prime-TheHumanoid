@@ -33,7 +33,7 @@ import zipfile
 import cadquery as cq
 import numpy as np
 
-sys.path.insert(0, r"F:/Projects/Prime-TheHumanoid/body parts/cad-tools")
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "cad-tools"))
 from cadkit import drawing as dr  # noqa: E402
 from cadkit import features, gearcheck, gears, stepio  # noqa: E402
 
