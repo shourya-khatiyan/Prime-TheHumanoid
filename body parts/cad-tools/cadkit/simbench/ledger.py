@@ -46,11 +46,17 @@ class Store:
         if not got:
             self._params.pop(model, None)
 
-    def drop_pairs(self, build):
-        """Remove every predicted/measured pair of one build, so a refit replaces its pairs instead of repeating them."""
+    def drop_pairs(self, build, names=None):
+        """Remove the predicted/measured pairs of one build, so a refit replaces its pairs instead of repeating them.
+
+        names (optional): only quantities with these names (the part before "@", e.g. "feel_rank") are cleared.
+        """
         for quantities in self._pairs.values():
-            for q, pairs in quantities.items():
-                quantities[q] = [p for p in pairs if p["build"] != build]
+            for q in list(quantities):
+                if names is None or q.split("@")[0] in names:
+                    quantities[q] = [p for p in quantities[q] if p["build"] != build]
+                    if not quantities[q]:
+                        del quantities[q]
 
     def add_pair(self, model, quantity, predicted, measured, build):
         """Record one predicted/measured pair for a quantity, tagged with its build."""

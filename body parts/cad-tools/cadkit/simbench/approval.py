@@ -8,7 +8,7 @@ import numpy as np
 
 from . import dynamics, thermal
 from .assembly import score_assembly
-from .gearstack import simulate_gears
+from .gearstack import gear_process, simulate_gears
 from .joints import simulate_joint
 from .verdict import judge, load_limits
 
@@ -17,14 +17,21 @@ _GROUPS = (("push", "Joints (push class)"), ("gears", "Gears"), ("assembly", "As
 
 
 def _gap(store, model, quantity):
-    """Model gap for a quantity, None without a store or without pairs."""
-    return store.gap(model, quantity) if store is not None else None
+    """Model gap for a quantity ("<name>@<process or design>"), None without a store, a gap method or pairs."""
+    gap = getattr(store, "gap", None)
+    return gap(model, quantity) if gap is not None else None
 
 
 def _is_fdm(design, part):
     """True when the part is printed."""
     p = design.parts.get(part)
     return bool(p and p.process.startswith("fdm:"))
+
+
+def joint_process(design, joint):
+    """Process key of a joint's gap: its printed sides' processes, else all its sides', joined by "+"."""
+    procs = {design.parts[n].process for n in (joint.hole_part, joint.shaft_part)}
+    return "+".join(sorted({p for p in procs if p.startswith("fdm:")} or procs))
 
 
 def _worst_push(jr):
@@ -46,11 +53,12 @@ def approve(design, store, design_dir=None):
     if not design.joints:
         notes.append("no joints found")
     for j in design.joints:
-        jr = simulate_joint(design, j, store)
+        jr = simulate_joint(design, j, store, press_capacity_n=lim["press_capacity_n"])
         results["joints"][j.name] = jr
         printed = _is_fdm(design, j.hole_part) or _is_fdm(design, j.shaft_part)
         limit = lim["push_printed"] if printed else lim["push_bought"]
-        c = judge(f"push: {j.name}", _worst_push(jr), limit, "max", _gap(store, "joints", "feel_rank"), jr.basis)
+        c = judge(f"push: {j.name}", _worst_push(jr), limit, "max",
+                  _gap(store, "joints", f"feel_rank@{joint_process(design, j)}"), jr.basis)
         if not jr.force_known:  # no push force exists to judge, so this check can never PASS or FAIL
             c.verdict = "UNCERTAIN"
             notes.append(f"push: {j.name}: interference but no engaged length; add an engaged length to judge")
@@ -59,24 +67,27 @@ def approve(design, store, design_dir=None):
     if design.stages:
         gr = simulate_gears(design, store)
         results["gears"] = gr
+        gp = gear_process(design)
         for m in gr.meshes:
             checks.append(judge(f"bind: {m.stage} {m.mesh}", m.p_bind, lim["bind_prob"], "max",
-                                _gap(store, "gears", "p_bind"), gr.basis))
+                                _gap(store, "gears", f"p_bind@{gp}"), m.basis))
+            # no bench measures tip clearance, so its basis never becomes measured
             checks.append(judge(f"tip: {m.stage} {m.mesh}", m.c_q001, lim["tip_clearance_min"], "min",
-                                _gap(store, "gears", "tip_mm"), gr.basis))
+                                _gap(store, "gears", f"tip_mm@{gp}"), "prior" if m.basis == "measured" else m.basis))
+        notes.append("tip clearance stays on its prior: no bench report measures it")
         play = max(gr.output_play_deg_q999, 0.0)  # negative means locked; the bind checks carry that
         checks.append(judge("output play", play, lim["output_play_deg"], "max",
-                            _gap(store, "gears", "play_deg"), gr.basis))
+                            _gap(store, "gears", f"play_deg@{gp}"), gr.basis))
     else:
         notes.append("no gear meshes found")
 
     if design.steps:
         asm = score_assembly(design, results["joints"])
         results["assembly"] = asm
-        measured = store is not None and store.params("assembly", design.name) is not None
+        gap = _gap(store, "assembly", f"grade_rank@{design.name}")  # effort per point alone is not a measurement
         for s in asm.steps:
             checks.append(judge(f"step: {s.label}", s.grade, lim["step_grade_max"], "max",
-                                _gap(store, "assembly", "grade_rank"), "measured" if measured else "prior"))
+                                gap, "prior" if gap is None else "measured"))
     else:
         notes.append("no assembly steps given")
 
@@ -99,7 +110,7 @@ def _thermal(design, store, lim, checks, results, notes):
     results["thermal"] = {"peak_c": peak, "warn": peak > lim["winding_warn_c"], "basis": p.basis,
                           "continuous_torque_nm": float(thermal.continuous_torque(design, p))}
     checks.append(judge("winding temperature", peak, lim["winding_fail_c"], "max",
-                        _gap(store, "thermal", "peak_c"), p.basis))
+                        _gap(store, "thermal", f"peak_c@{design.name}"), p.basis))
 
 
 def _plain(x):
@@ -161,8 +172,9 @@ def _fmt(x):
 def write_approval(design, checks, results, out_dir):
     """Write approval.json and approval.md into out_dir (created if needed); returns both paths.
 
-    The overall verdict is FAIL if any check fails, else UNCERTAIN if any is uncertain, else PASS. Checks on
-    a "prior" basis and checks with no measured gap are labelled as such in the report.
+    The overall verdict is FAIL if any check fails, else UNCERTAIN if any is uncertain, else PASS when every
+    check is a measured PASS, else PASS_PRIOR. Checks on a "prior" basis and checks with no measured gap are
+    labelled as such in the report.
     """
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)

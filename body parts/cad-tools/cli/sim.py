@@ -32,7 +32,7 @@ def cmd_approve(a):
     if ext == ".json":
         design = load_spec(str(src), a.process)
     elif ext == ".py":
-        design = design_from_generator(src)
+        design = design_from_generator(src, a.process)
     elif ext in (".step", ".stp"):
         design = design_from_step(str(src), a.spec)
     else:
@@ -87,7 +87,7 @@ def main():
     p = sub.add_parser("approve")
     p.add_argument("design")
     p.add_argument("--spec", help="yaml for a STEP input: process, material, parts, motor, duty, requirements")
-    p.add_argument("--process", help="process for a spec json (cnc-iso or fdm:<printer>:<material>)")
+    p.add_argument("--process", help="process for a spec json or generator (cnc-iso or fdm:<printer>:<material>)")
     p.add_argument("--out")
     p.add_argument("--store")
     p.set_defaults(fn=cmd_approve)

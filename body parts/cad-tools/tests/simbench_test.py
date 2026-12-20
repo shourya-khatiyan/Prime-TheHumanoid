@@ -564,22 +564,238 @@ def _toothed(z, tip, root, ring=False, h=5.0):
     return cq.Workplane().circle(20).extrude(h).cut(prof) if ring else prof
 
 
-def test_ring_without_seat_does_not_crash():
-    """A recognised ring with no mating cylinder gets a stage, an assumed seat and an inferred note."""
+def _ring_stage_design():
+    """Design from a STEP of a 24T ring, an 8T sun and three 8T planets (no ring seat, no fit codes)."""
+    import math
     import tempfile
     from cadkit import stepio
     from cadkit.simbench.step_design import design_from_step
     shapes = [("ring", _toothed(24, 11.0, 13.0, ring=True).val()), ("sun", _toothed(8, 5.0, 3.0).val())]
     for k in range(3):
         a = 2.094395 * k
-        import math
         shapes.append((f"planet {k}", _toothed(8, 5.0, 3.0).translate((8 * math.cos(a), 8 * math.sin(a), 0)).val()))
     with tempfile.TemporaryDirectory() as tmp:
         path = os.path.join(tmp, "ring.step")
         stepio.write([stepio.Part(i, n, sh) for i, (n, sh) in enumerate(shapes)], path)
-        d = design_from_step(path)
+        return design_from_step(path)
+
+
+def test_ring_without_seat_does_not_crash():
+    """A recognised ring with no mating cylinder gets a stage, an assumed seat and an inferred note."""
+    d = _ring_stage_design()
     assert len(d.stages) == 1 and d.stages[0].zr == 24 and d.stages[0].n == 3
     assert any("ring seat not found" in i for i in d.requirements["inferred"])
+
+
+def test_step_design_never_pass_prior():
+    """A STEP design has no fit codes and guessed stage tolerances: every check is prior, none PASS_PRIOR."""
+    from cadkit.simbench.approval import approve
+    d = _ring_stage_design()
+    assert d.stages[0].steel_tol["inferred"] is True
+    checks, _ = approve(d, None)
+    assert checks and all(c.verdict != "PASS_PRIOR" and c.basis == "prior" for c in checks), \
+        [(c.name, c.basis, c.verdict) for c in checks]
+
+
+def test_iso_basis_needs_a_known_spread():
+    """A machined side with an ISO code or band is prior-iso; one with neither (or a bare drawn cup) is prior."""
+    from cadkit.simbench.joints import simulate_joint
+    d = load_spec(SPEC, process="cnc-iso")
+    for name in ("cartridge spigot in housing", "ring-1 radial dowel d3", "planet pin in rear carrier (R7)"):
+        assert simulate_joint(d, _joint(d, name), None).basis == "prior-iso", name
+    assert simulate_joint(d, _joint(d, "HK0810 cup in planet bore"), None).basis == "prior"
+    bare = load_spec({"process": "cnc-iso", "joints": [{"name": "bare fit", "hole": 10.0, "shaft": 10.0},
+                                                       {"name": "coded fit", "hole": 10.0, "shaft": 10.0,
+                                                        "hole_code": "H7", "shaft_code": "g6"}]})
+    assert simulate_joint(bare, _joint(bare, "bare fit"), None).basis == "prior"
+    assert simulate_joint(bare, _joint(bare, "coded fit"), None).basis == "prior-iso"
+
+
+def test_unknown_material_defaults_to_fdm():
+    """Only steels and aluminium default to cnc-iso; any other material is an unknown printer's FDM."""
+    from cadkit.simbench.design import _default_process
+    for m in ("PETG-CF", "ABS", "PA", "TPU", "PLA"):
+        assert _default_process(m) == f"fdm:unknown:{m.lower()}", m
+    for m in ("C45", "steel", "6082-T6", "Al", "100Cr6", "42CrMo4"):
+        assert _default_process(m) == "cnc-iso", m
+    d = load_spec({"material": "PETG-CF", "joints": [{"name": "a", "hole": 5.0, "shaft": 5.0}]})
+    assert {p.process for p in d.parts.values()} == {"fdm:unknown:petg-cf"}
+
+
+def test_unknown_process_string_raises():
+    """Only cnc-iso and bought are non-FDM processes; any other string is an error that names it."""
+    from cadkit.simbench.joints import simulate_joint
+    for bad in ("cnc", "laser:steel"):
+        try:
+            pr.prior(bad)
+        except ValueError as e:
+            assert bad in str(e)
+        else:
+            raise AssertionError(f"{bad} accepted")
+    assert pr.prior("bought").basis == "prior-iso" and pr.prior("cnc-iso").basis == "prior-iso"
+    d = load_spec({"process": "cnc", "joints": [{"name": "a", "hole": 5.0, "shaft": 5.0, "hole_code": "H7"}]})
+    try:
+        simulate_joint(d, d.joints[0], None)
+    except ValueError as e:
+        assert "cnc" in str(e)
+    else:
+        raise AssertionError("joint on process 'cnc' simulated")
+
+
+def test_hindcast_nothing_checked_is_not_pass():
+    """A case whose joints cannot be checked (no printed process) and has no gear observation passes nothing."""
+    import tempfile
+    from cadkit.simbench.hindcast import format_hindcast, run_hindcast
+    from cadkit.simbench.ledger import Store
+    with tempfile.TemporaryDirectory() as tmp:
+        hc = os.path.join(tmp, "hindcast")
+        os.makedirs(hc)
+        with open(os.path.join(hc, "t0.yaml"), "w") as f:
+            f.write("tag: T0\ndesign: body parts/sim/hindcast/shoulder-rev1.6-pla.json\nprocess: cnc-iso\n"
+                    "joints:\n  ring-1 in housing: hand\nbuild_hours: 3\npeople: 1\n")
+        st = Store(os.path.join(tmp, "cal"))
+        r = run_hindcast(st, hc)["T0"]
+        assert r["pass"] is None and r["reason"] == "nothing checked" and r["verdict"] != "PASS", r
+        assert r["unchecked_joints"] == ["ring-1 in housing"], r
+        assert st.params("assembly", "shoulder rev1.6 pla") is None and st.entries("process") == {}
+        lines = format_hindcast({"T0": r})
+    assert any("nothing checked" in ln for ln in lines) and any("ring-1 in housing" in ln for ln in lines), lines
+
+
+def test_generator_process_override():
+    """An observation's process overrides the generator's own cnc-iso: the rev 1.7 joints become FDM."""
+    from cadkit.simbench.hindcast import load_design
+    d = load_design(GEN, "fdm:p2s:pla")
+    procs = {p.process for p in d.parts.values()}
+    assert "fdm:p2s:pla" in procs and procs <= {"fdm:p2s:pla", "bought"}, procs
+
+
+def test_press_capacity_from_requirements():
+    """press_capacity_n from the design's requirements.yaml is used: 5000 N turns the ~7 kN R7 pin into hammer."""
+    import tempfile
+    from cadkit.simbench.approval import approve
+    d = load_spec(SPEC, process="cnc-iso")
+    with tempfile.TemporaryDirectory() as tmp:
+        with open(os.path.join(tmp, "requirements.yaml"), "w") as f:
+            f.write("press_capacity_n: 5000\n")
+        checks, _ = approve(d, None, tmp)
+    pin = next(c for c in checks if c.name == "push: planet pin in rear carrier (R7)")
+    assert pin.value == "hammer" and pin.verdict == "FAIL", pin
+
+
+def test_gear_basis_ignores_friction_and_sees_mixed_parts():
+    """Friction data never changes the gear basis; a printed housing seat makes a steel stage not prior-iso."""
+    from cadkit.simbench.design import Part
+    from cadkit.simbench.gearstack import simulate_gears
+
+    class Fric:
+        def params(self, model, key):
+            return {"coulomb_nm": 0.2} if model == "friction" else None
+    d = load_spec(SPEC, process="cnc-iso")
+    r = simulate_gears(d, Fric())
+    assert r.basis == "prior-iso" and r.drag_nm == 0.2, r.basis
+    hp = _joint(d, "ring-1 in housing").hole_part
+    d.parts[hp] = Part(hp, d.parts[hp].material, "fdm:p2s:pla")
+    r = simulate_gears(d, Fric())
+    assert r.basis == "prior" and r.meshes[0].basis == "prior" and r.meshes[-1].basis == "prior-iso", r
+
+
+def test_approval_gap_keyed_by_process():
+    """A gap measured on fdm:p2s:pla is used for that process only, never for a cnc-iso design; tip stays prior."""
+    import tempfile
+    from cadkit.simbench.approval import approve
+    from cadkit.simbench.ledger import Store
+    with tempfile.TemporaryDirectory() as tmp:
+        st = Store(tmp)
+        st.add_pair("joints", "feel_rank@fdm:p2s:pla", 1, 1, "b")
+        st.add_pair("gears", "p_bind@fdm:p2s:pla", 1.0, 1.0, "b")
+        pla, _ = approve(load_spec(SPEC16, "fdm:p2s:pla"), st)
+        steel, res = approve(load_spec(SPEC, "cnc-iso"), st)
+    assert all(c.gap == 0 for c in pla if c.name.startswith(("push:", "bind:"))), [(c.name, c.gap) for c in pla]
+    assert all(c.gap is None for c in steel), [(c.name, c.gap) for c in steel if c.gap is not None]
+    assert any("tip clearance" in n for n in res["notes"]), res["notes"]
+
+
+def test_fit_reports_records_thermal_and_play_pairs():
+    """Thermal reports give peak_c@<design> pairs and backlash reports play_deg@<process>; a refit replaces them."""
+    import tempfile
+    import numpy as np
+    from cadkit.simbench import thermal
+    from cadkit.simbench.gearstack import simulate_gears
+    from cadkit.simbench.hindcast import _fit_reports
+    from cadkit.simbench.ledger import Store
+    d = load_spec(SPEC, "cnc-iso")
+    t = list(range(0, 601, 10))
+    mc = [25 + 15 * (1 - np.exp(-x / 300)) for x in t]
+    reports = [{"kind": "thermal_step", "time": 1, "file": "a", "body": {"t": t, "motor_c": mc, "current_a": 8.0}},
+               {"kind": "backlash", "time": 2, "file": "b", "body": {"joint_deg": 0.31}}]
+    with tempfile.TemporaryDirectory() as tmp:
+        st = Store(tmp)
+        _fit_reports(st, d, reports, [], "B1")
+        th = st._pairs["thermal"][f"peak_c@{d.name}"]
+        want = float(np.max(thermal.simulate_thermal(np.full(600, 8.0), 1.0, thermal.prior_thermal(), t_amb=25.0)))
+        assert len(th) == 1 and abs(th[0]["predicted"] - want) < 1e-9 and th[0]["measured"] == max(mc), th
+        play = st._pairs["gears"]["play_deg@cnc-iso"]
+        assert len(play) == 1 and play[0]["measured"] == 0.31
+        assert abs(play[0]["predicted"] - simulate_gears(d, st).output_play_deg_median) < 1e-12
+        _fit_reports(st, d, reports, [], "B1")
+        assert len(st._pairs["thermal"][f"peak_c@{d.name}"]) == 1 and len(st._pairs["gears"]["play_deg@cnc-iso"]) == 1
+
+
+def test_assembly_measured_only_with_grade_pairs():
+    """Effort per point alone never makes assembly measured; grade_rank pairs do."""
+    import tempfile
+    from cadkit.simbench.approval import approve
+    from cadkit.simbench.ledger import Store
+    d = load_spec({"name": "asm", "joints": [], "motor": {}, "assembly": [{"label": "put it in", "moves": ["a"]}]})
+    with tempfile.TemporaryDirectory() as tmp:
+        st = Store(tmp)
+        st.set_params("assembly", "asm", {"effort_h_per_point": 0.3})
+        assert approve(d, st)[0][0].basis == "prior"
+        st.add_pair("assembly", "grade_rank@asm", 0, 0, "b")
+        c = approve(d, st)[0][0]
+    assert c.basis == "measured" and c.gap == 0, c
+
+
+def test_load_design_py_only_inside_repo():
+    """A generator .py outside the repository is refused; a spec .json loads from anywhere."""
+    import shutil
+    import tempfile
+    from cadkit.simbench.hindcast import load_design
+    with tempfile.TemporaryDirectory() as tmp:
+        py = os.path.join(tmp, "gen.py")
+        with open(py, "w") as f:
+            f.write("def simbench_spec():\n    return {'joints': []}\n")
+        try:
+            load_design(py)
+        except ValueError as e:
+            assert "outside" in str(e)
+        else:
+            raise AssertionError("generator outside the repo was run")
+        assert load_design(shutil.copy(SPEC, tmp)) is not None
+
+
+def test_approve_store_without_gap_method():
+    """A duck-typed store with params() only gives unknown gaps instead of crashing."""
+    from cadkit.simbench.approval import approve
+
+    class ParamsOnly:
+        def params(self, model, key):
+            return None
+    d = load_spec({"name": "g", "process": "cnc-iso", "motor": {}, "assembly": [{"label": "s", "joints": ["f"]}],
+                   "joints": [{"name": "f", "hole": 10.0, "shaft": 10.0, "hole_code": "H7", "shaft_code": "g6"}]})
+    checks, _ = approve(d, ParamsOnly())
+    assert checks and all(c.gap is None for c in checks)
+
+
+def test_judge_boundaries():
+    """margin 0 never passes; margin exactly 2*gap is not PASS (strict >); min-sense PASS_PRIOR."""
+    from cadkit.simbench.verdict import judge
+    assert judge("x", 1.0, 1.0, "max", 0.0, "measured").verdict == "UNCERTAIN"
+    assert judge("x", 1.0, 1.0, "max", None, "prior-iso").verdict == "UNCERTAIN"
+    assert judge("x", 0.5, 1.0, "max", 0.25, "measured").verdict == "UNCERTAIN"
+    assert judge("x", 0.25, 1.0, "max", 0.25, "measured").verdict == "PASS"
+    assert judge("x", 3.0, 2.0, "min", None, "prior-iso").verdict == "PASS_PRIOR"
 
 
 def test_cli_build_observe_calibrate():
@@ -689,7 +905,7 @@ def test_cli_calibrate_fits_observation():
         assert "process" not in params and "assembly" not in params, params
         assert "effort withheld: hindcast 0.40 < 0.90" in r.stdout, r.stdout
         ledger = json.load(open(os.path.join(store, "ledger.json")))
-        assert len(ledger["joints"]["feel_rank"]) == 10 and len(ledger["gears"]["p_bind"]) == 2
+        assert len(ledger["joints"]["feel_rank@fdm:p2s:pla"]) == 10 and len(ledger["gears"]["p_bind@fdm:p2s:pla"]) == 2
 
 
 def main():

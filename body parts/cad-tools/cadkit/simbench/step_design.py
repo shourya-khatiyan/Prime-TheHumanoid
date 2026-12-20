@@ -16,11 +16,11 @@ STAGE_TOL = {"grade": 8, "pin_tp": 0.02, "ring_coax": 0.03, "distortion_cases": 
 DEFAULT_MATERIAL = "C45"
 
 
-def design_from_generator(py_path):
+def design_from_generator(py_path, process=None):
     """Import a generator file and build a Design from its simbench_spec() dict.
 
-    The dict may carry "process", which is passed to load_spec. Raises ValueError when the file has no
-    simbench_spec().
+    process (e.g. an observation's) overrides the dict's own "process"; either is passed to load_spec.
+    Raises ValueError when the file has no simbench_spec().
     """
     py_path = os.path.abspath(py_path)
     folder = os.path.dirname(py_path)
@@ -34,7 +34,7 @@ def design_from_generator(py_path):
     if not hasattr(mod, "simbench_spec"):
         raise ValueError(f"{py_path} has no simbench_spec()")
     raw = mod.simbench_spec()
-    return load_spec(raw, raw.get("process"))
+    return load_spec(raw, process or raw.get("process"))
 
 
 # ---------- gear recognition ----------
@@ -300,7 +300,7 @@ def design_from_step(step_path, spec_yaml=None):
         hod = _bbox(housing.shape)[1] - _bbox(housing.shape)[0] if housing is not None else None
         stages.append(Stage(f"stage {k}", sun["z"], planets[0]["z"], ring["z"], ring["m"], len(planets), 0.04,
                             rj.name, 2 * ring["r_root"], float(max(hod[:2])) if hod is not None else ring["od"] * 1.2,
-                            dict(STAGE_TOL)))
+                            dict(STAGE_TOL, inferred=True)))  # guessed tolerances: gearstack keeps the stage "prior"
         inferred.append(f"stage {k}: {sun['z']}T sun, {len(planets)} x {planets[0]['z']}T planets, {ring['z']}T ring, "
                         f"m{ring['m']}; backlash allowance 0.04 per gear and ISO 1328 grade 8 assumed (rev 1.7 values)")
     if not stages and meshes:
