@@ -26,14 +26,16 @@ class JointResult:
 
 
 def _side(design, part_name, d, kind, code, band, store, n, rng):
-    """As-made diameters (n draws), the part's material, and its ProcessParams (None for iso/bought sides)."""
+    """As-made diameters (n draws), the part's material, its ProcessParams (None for iso/bought sides) and
+    whether the side's spread is known (a machined or bought side needs an ISO code or a band)."""
     part = design.parts[part_name]
     if part.process.startswith("fdm:"):
         p = pr.params_for(part.process, store)
-        return pr.sample(p, d, kind, n, rng), part.material, p
+        return pr.sample(p, d, kind, n, rng), part.material, p, True
+    pr.prior(part.process)  # raises for a process string that is neither cnc-iso nor bought
     lo, hi = gearcheck.deviation(d, code, band, hole=(kind == "hole"))
     mat = part.material if part.process == "cnc-iso" or part.material else "100Cr6"
-    return d + rng.uniform(lo, hi, n), mat or "100Cr6", None
+    return d + rng.uniform(lo, hi, n), mat or "100Cr6", None, bool(code or band)
 
 
 def simulate_joint(design, joint, store, n=4000, seed=0, press_capacity_n=None):
@@ -43,11 +45,13 @@ def simulate_joint(design, joint, store, n=4000, seed=0, press_capacity_n=None):
     code or band). Interference becomes a push force by Lame pressure x area x mu. Feel classes: hand when
     force <= hand_n or there is clearance, hammer when force > 3 x hand_n (machined or bought sides: above
     press_capacity_n, default from the limits, 20000 N) (interference without an engaged length is scored press and flagged force_known=False),
-    else press. push_n_q999 is None when the joint has no length.
+    else press. push_n_q999 is None when the joint has no length. basis: "prior" when a machined or bought
+    side has neither an ISO code nor a band; else "prior-iso" with no printed side, "measured" when every
+    printed side has measured params, otherwise "prior". Raises ValueError for an unknown process string.
     """
     rng = np.random.default_rng(seed)
-    h, hmat, hp = _side(design, joint.hole_part, joint.hole, "hole", joint.hole_code, joint.hole_band_um, store, n, rng)
-    s, smat, sp = _side(design, joint.shaft_part, joint.shaft, "shaft", joint.shaft_code, joint.shaft_band_um, store, n, rng)
+    h, hmat, hp, h_known = _side(design, joint.hole_part, joint.hole, "hole", joint.hole_code, joint.hole_band_um, store, n, rng)
+    s, smat, sp, s_known = _side(design, joint.shaft_part, joint.shaft, "shaft", joint.shaft_code, joint.shaft_band_um, store, n, rng)
     c = h - s
     fdm = [p for p in (hp, sp) if p is not None]
     lip = 2 * ((hp.foot if hp and joint.hole_bed_entry else 0.0) + (sp.foot if sp and joint.shaft_bed_leads else 0.0))
@@ -73,7 +77,9 @@ def simulate_joint(design, joint, store, n=4000, seed=0, press_capacity_n=None):
     press = ~hand & ~hammer
     probs = (hand.mean(), press.mean(), (hammer & ~hand).mean())
     feel = ("hand", "press", "hammer")[int(np.argmax(probs))]
-    if not fdm:
+    if not (h_known and s_known):
+        basis = "prior"  # a machined or bought side drawn without a code or band has no known spread
+    elif not fdm:
         basis = "prior-iso"
     else:
         basis = "measured" if all(p.basis == "measured" for p in fdm) else "prior"

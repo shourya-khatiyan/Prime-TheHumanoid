@@ -39,15 +39,26 @@ def _ecc(rng, n, fr):
     return rng.uniform(0, fr / 2, n) * np.cos(rng.uniform(0, 2 * math.pi, n))
 
 
+def _ring_joint(design, st):
+    """The joint that holds a stage's ring gear (the ring is its shaft part, the housing seat its hole part)."""
+    return next(j for j in design.joints if j.name == st.ring_joint)
+
+
+def gear_process(design):
+    """Process key of the gear checks and gear gaps: the ring gears' processes, joined by "+" when they differ."""
+    return "+".join(sorted({design.parts[_ring_joint(design, st).shaft_part].process for st in design.stages}))
+
+
 def _ring_shrink(design, st, store, n):
-    """Inward ring move per draw (mm) from the ring joint's interference (zero when it has clearance)."""
-    joint = next(j for j in design.joints if j.name == st.ring_joint)
-    interf = max(-simulate_joint(design, joint, store).c_median, 0.0)
+    """(inward ring move per draw in mm, ring joint basis); the move is zero when the ring joint has clearance."""
+    joint = _ring_joint(design, st)
+    jr = simulate_joint(design, joint, store)
+    interf = max(-jr.c_median, 0.0)
     if interf == 0.0:
-        return np.zeros(n)
+        return np.zeros(n), jr.basis
     ring, housing = design.parts[joint.shaft_part], design.parts[joint.hole_part]
     _, move = gearcheck.ring_press_shrink(interf, joint.shaft, st.ring_root_d, st.housing_od, ring.material, housing.material)
-    return np.full(n, move)
+    return np.full(n, move), jr.basis
 
 
 def _closing(st, internal, closing, shrink, flank):
@@ -65,16 +76,20 @@ def simulate_gears(design, store, n=20000, seed=0):
     ring coaxiality / 2 and ring press shrink; flank growth comes from the ring part's process. The
     backlash and tip clearance themselves come from gearcheck.mesh. Runout, pin and coaxiality use the
     stage's steel_tol values, which are optimistic for prints until calibrated.
+    Basis per stage is the ring joint's basis (ring and housing seat: any printed side makes it "prior" or
+    "measured" per its params), forced to "prior" when steel_tol is empty or marked inferred. The overall
+    basis is "prior" if any stage is, else "measured" if any stage is, else "prior-iso". Friction data only
+    sets drag_nm; it never changes a basis.
     """
     rng = np.random.default_rng(seed)
-    rows, mean_j, medians, measured, fdm = [], np.zeros(n), [], True, False
+    rows, mean_j, medians, bases = [], np.zeros(n), [], set()
     for st in design.stages:
         tol = st.steel_tol
-        shrink = _ring_shrink(design, st, store, n)
-        proc = design.parts[next(j for j in design.joints if j.name == st.ring_joint).shaft_part].process
+        shrink, basis = _ring_shrink(design, st, store, n)
+        basis = "prior" if tol.get("inferred") or not tol else basis
+        bases.add(basis)
+        proc = design.parts[_ring_joint(design, st).shaft_part].process
         p = pr.params_for(proc, store) if proc.startswith("fdm:") else None
-        fdm |= p is not None
-        measured &= bool(p and p.basis == "measured")
         flank = {"flank": p.flank if p else 0.0}
         fr = {z: gearcheck.iso1328_fr(st.m, z * st.m, tol.get("grade", 8)) for z in (st.zs, st.zp, st.zr)}
         tp, cx = tol.get("pin_tp", 0.0) / 2, tol.get("ring_coax", 0.0) / 2
@@ -87,9 +102,9 @@ def simulate_gears(design, store, n=20000, seed=0):
             mean_j += j / (2 * len(design.stages))
             medians.append(float(np.median(j)))
             rows.append((st.name, label, float(np.quantile(j, 0.001)), float(np.median(j)),
-                         float(np.quantile(c, 0.001)), float(np.mean((j <= 0) | (c <= 0)))))
+                         float(np.quantile(c, 0.001)), float(np.mean((j <= 0) | (c <= 0))), basis))
     fric = store.params("friction", design.name) if store is not None else None
     drag = fric.get("coulomb_nm") if fric else None
-    basis = "measured" if measured and drag is not None else ("prior-iso" if not fdm and drag is None else "prior")
-    return GearResult([MeshResult(*r, basis) for r in rows], PLAY_DEG_PER_MM * float(np.median(medians)),
+    basis = "prior" if "prior" in bases else "measured" if "measured" in bases else "prior-iso"
+    return GearResult([MeshResult(*r) for r in rows], PLAY_DEG_PER_MM * float(np.median(medians)),
                       PLAY_DEG_PER_MM * float(np.quantile(mean_j, 0.999)), drag, basis)

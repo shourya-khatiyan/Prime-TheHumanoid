@@ -25,9 +25,14 @@ _ZERO = dict(a=0.0, b=0.0, od=0.0, flank=0.0, foot=0.0, sd=0.0, e_eff=1.0, hand_
 
 
 def prior(process):
-    """Starting guess for a process string. fdm gets the printer prior; cnc-iso and bought get zero deviation."""
+    """Starting guess for a process string. fdm gets the printer prior; cnc-iso and bought get zero deviation.
+
+    Raises ValueError, naming the string, for anything that is not "fdm:...", "cnc-iso" or "bought".
+    """
     if process.startswith("fdm:"):
         return ProcessParams(**_FDM, basis="prior")
+    if process not in ("cnc-iso", "bought"):
+        raise ValueError(f"unknown process {process!r}: expected cnc-iso, bought or fdm:<printer>:<material>")
     return ProcessParams(**_ZERO, basis="prior-iso")
 
 

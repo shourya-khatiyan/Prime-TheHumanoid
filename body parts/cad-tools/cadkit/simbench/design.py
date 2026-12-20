@@ -3,7 +3,11 @@
 import json
 from dataclasses import dataclass, field
 
+from cadkit import materials
+
 DEFAULT_MOTOR = {"name": "LA8308-KV90", "ratio": 30, "efficiency": 0.9}
+# the steels and aluminium of cadkit.materials: the only materials that default to machining
+_MACHINED = {"S235", "C45", "42CrMo4", "20MnCr5", "100Cr6", "304", "17-4PH", "6061-T6", "6082-T6", "7075-T6"}
 
 
 @dataclass
@@ -87,10 +91,10 @@ def _kind(name):
 
 
 def _default_process(material):
-    """Process implied by a material when none is given."""
-    if material.upper() in ("PLA", "PETG"):
-        return f"fdm:unknown:{material.lower()}"
-    return "cnc-iso"
+    """Process implied by a material when none is given: cnc-iso for steels and aluminium, else an unknown printer."""
+    if materials.ALIASES.get(material, material) in _MACHINED:
+        return "cnc-iso"
+    return f"fdm:unknown:{material.lower()}"
 
 
 def load_spec(path, process=None):
