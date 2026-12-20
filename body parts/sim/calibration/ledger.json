@@ -1,6 +1,6 @@
 {
   "gears": {
-    "p_bind": [
+    "p_bind@fdm:other:petg-cf": [
       {
         "predicted": 1.0,
         "measured": 0.0,
@@ -10,7 +10,9 @@
         "predicted": 1.0,
         "measured": 0.0,
         "build": "shoulder-rev1.4-print"
-      },
+      }
+    ],
+    "p_bind@fdm:p2s:pla": [
       {
         "predicted": 1.0,
         "measured": 1.0,
@@ -24,7 +26,7 @@
     ]
   },
   "joints": {
-    "feel_rank": [
+    "feel_rank@fdm:p2s:pla": [
       {
         "predicted": 2,
         "measured": 2,

@@ -186,8 +186,10 @@ What the model lacks is likely the elephant-foot lip (it only enters the entry c
 out-of-round or warped large rings, and the real engaged lengths.
 
 What the store holds after this run: no process params (the P2S-PLA fit was withheld, so P2S-PLA prints stay
-on the prior), no effort per point (withheld for the same reason), and the ledger pairs. The pairs make the gaps honest: joints `feel_rank`
-2 feel classes, gears `p_bind` 1.0.
+on the prior), no effort per point (withheld for the same reason), and the ledger pairs, keyed by process. The
+pairs make the gaps honest: joints `feel_rank@fdm:p2s:pla` 2 feel classes, gears `p_bind@fdm:p2s:pla` 0.0 (rev 1.6
+tight, predicted tight) and `p_bind@fdm:other:petg-cf` 1.0 (rev 1.4 free, predicted tight). None of them applies
+to a cnc-iso design.
 
 The gear model with the prior flank growth (0.05 mm) scored 1 of 2 builds: rev 1.6 tight (right), rev 1.4
 tight (wrong: it ran freely). Only a flank growth of 0 to 0.01 mm reproduces rev 1.4, which is CONSISTENT
