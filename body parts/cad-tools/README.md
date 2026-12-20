@@ -70,7 +70,7 @@ python "body parts/cad-tools/cli/gear_check.py" <spec.json>
 
 It prints, per process (FDM ideal/good/typical/poor, and steel on ISO codes): backlash and tip clearance per mesh with the ring squeezed by its press fit, the flank growth that locks the gears, and each joint's clearance, entry lip (elephant foot on the bed face) and push force next to what the build reported. The FDM deviations are assumed until a fit coupon is measured.
 
-**Test drawings before they go out:** the shoulder rev 1.7 pack (`body parts/shoulder/shoulder rev1.7/cad/gen_milling_pack.py`) fails a sheet when a dimension is not on the solid, when a face that touches another part (found by matching coaxial equal cylinders with overlapping length) has no tolerance or thread class, when a NOTE reference is dangling, or when `Sheet.overlaps()` finds text on the part. Copy its `Checks.toleranced` and `mating_cylinders`.
+**Test drawings before they go out:** the shoulder rev 1.7 pack (`body parts/shoulder/shoulder rev1.7/cad/gen_milling_pack.py`) fails a sheet when a dimension is not on the solid, when a face that touches another part (found by matching coaxial equal cylinders with overlapping length) has no tolerance or thread class, when a NOTE reference is dangling, or when `Sheet.overlaps()` finds text on the part. Copy its `Checks.toleranced`; the mating-face search is `cadkit.features.mating_cylinders`.
 
 **Check print files:** `& $py "body parts/cad-tools/cli/step_print.py" <step> --parts 0-8 --overhang --3mf out.3mf --lay`
 

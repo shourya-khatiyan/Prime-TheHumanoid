@@ -65,12 +65,24 @@ All store commands take `--store DIR`. The default store is `body parts/sim/cali
      from then on every design printed with that process uses it with basis "measured". When the hindcast
      fails, calibrate prints "process params withheld" and that process stays on its prior;
    - writes ledger pairs: each joint's feel rank (0 hand, 1 press, 2 hammer) as predicted by a fit **without
-     that joint** (leave-one-out) against the observed rank, and each gear stage's binding probability against
-     the observation (1 tight, 0 free). The gap of a model is the largest error below 5 pairs, else the 95th
-     percentile. Running calibrate again replaces a build's pairs instead of adding them twice;
+     that joint** (leave-one-out) against the observed rank (`joints` → `feel_rank@<process>`), and each gear
+     stage's binding probability against the observation (1 tight, 0 free; `gears` → `p_bind@<ring process>`).
+     The gap of a model is the largest error below 5 pairs, else the 95th percentile. Running calibrate again
+     replaces a build's pairs instead of adding them twice;
    - fits the thermal model from `thermal_*` reports and stores friction from `friction` reports, under the
-     design name;
-   - re-runs the hindcast suite and prints it.
+     design name. Each thermal report also gives a pair `thermal` → `peak_c@<design>` (the peak predicted for
+     its constant current over its duration with the params held before the refit, against its highest
+     `motor_c`), and each `backlash` report a pair `gears` → `play_deg@<ring process>` (predicted median output
+     play against `joint_deg`). Friction never changes a basis; it only fills the drag figure;
+   - re-runs the hindcast suite and prints it. A case that compares nothing (its joints cannot be checked
+     because the design has no printed process, and no observed gear stage is in the design) is
+     `NOTHING CHECKED`: it neither passes nor fails, stores nothing, and lists the unchecked joints.
+
+Gaps never cross processes: approve looks a gap up under the same `@<process>` (or `@<design>`) key as the
+check, so a PLA ledger never vouches for a steel part. Tip clearance has no bench measurement, so its checks
+stay on the prior (a "measured" gear basis is reported as "prior" for them). The assembly basis becomes
+"measured" only from `assembly` → `grade_rank@<design>` pairs, which no step produces yet; a stored effort per
+point alone does not change it.
 
 The store has three files: `params.json` (stored observations, plus fitted process params and effort per
 point only from builds whose hindcast passed), `ledger.json` (the predicted/measured pairs) and `builds.json` (build tags).
@@ -88,7 +100,7 @@ point only from builds whose hindcast passed), `ledger.json` (the predicted/meas
 | `checks[].limit` / `sense` | the limit from `limits_default.yaml`, overridden by the design's `requirements` and a `requirements.yaml` beside it; `max` means stay below, `min` stay above |
 | `checks[].margin` | distance from value to limit, in the value's units (class steps for classes) |
 | `checks[].gap` | the model's error from the ledger; `null` means no real data yet |
-| `checks[].basis` | `measured` (fitted to your builds), `prior` (assumed values) or `prior-iso` (ISO band of a machined or bought part) |
+| `checks[].basis` | `measured` (fitted to your builds), `prior` (assumed values) or `prior-iso` (ISO band of a machined or bought part; a side with no ISO code or band, a STEP-derived joint, or a stage with guessed tolerances is `prior`) |
 | `checks[].verdict` | `PASS` (measured, margin above twice the gap), `PASS_PRIOR` (passes on an ISO prior), `UNCERTAIN` or `FAIL` (the prediction itself crosses the limit) |
 | `checks[].group` | `push`, `gears`, `assembly` or `thermal` |
 | `results_summary.joints` | per joint: feel, clearance at the 0.1 % quantile (mm, negative = interference), push force at 99.9 % (N), basis |
