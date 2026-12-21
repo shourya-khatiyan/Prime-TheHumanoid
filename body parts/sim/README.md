@@ -67,7 +67,8 @@ All store commands take `--store DIR`. The default store is `body parts/sim/cali
    - writes ledger pairs: each joint's feel rank (0 hand, 1 press, 2 hammer) as predicted by a fit **without
      that joint** (leave-one-out) against the observed rank (`joints` → `feel_rank@<process>`), and each gear
      stage's binding probability against the observation (1 tight, 0 free; `gears` → `p_bind@<ring process>`).
-     The gap of a model is the largest error below 5 pairs, else the 95th percentile. Running calibrate again
+     The gap of a model is unknown below 3 pairs (no measured PASS from luck), the largest error with 3–4 pairs,
+     else the 95th percentile. Running calibrate again
      replaces a build's pairs instead of adding them twice;
    - fits the thermal model from `thermal_*` reports and stores friction from `friction` reports, under the
      design name. Each thermal report also gives a pair `thermal` → `peak_c@<design>` (the peak predicted for
@@ -115,7 +116,8 @@ point only from builds whose hindcast passed), `ledger.json` (the predicted/meas
 
 `body parts/sim/hindcast/` holds past builds: an observation YAML each, with a `design:` key pointing at the
 spec. `cadkit.simbench.hindcast.run_hindcast(store)` re-runs the cases in the `hindcast` folder beside the
-store; `sim calibrate` prints it, and the test suite checks it. A case is PASS when at least 90 % of joint
+store. The acceptance is `sim calibrate`: it prints the result and exits 1 while any case fails (the unit test
+suite only checks that the hindcast measures and reports correctly). A case is PASS when at least 90 % of joint
 feels match leave-one-out and the gear states match, else FAIL. The 90 % is never lowered to make a case
 pass. A case that can only be explained by something fitted to itself is CONSISTENT (not validated), which
 is never counted as a pass.
@@ -187,9 +189,9 @@ out-of-round or warped large rings, and the real engaged lengths.
 
 What the store holds after this run: no process params (the P2S-PLA fit was withheld, so P2S-PLA prints stay
 on the prior), no effort per point (withheld for the same reason), and the ledger pairs, keyed by process. The
-pairs make the gaps honest: joints `feel_rank@fdm:p2s:pla` 2 feel classes, gears `p_bind@fdm:p2s:pla` 0.0 (rev 1.6
-tight, predicted tight) and `p_bind@fdm:other:petg-cf` 1.0 (rev 1.4 free, predicted tight). None of them applies
-to a cnc-iso design.
+pairs make the gaps honest: joints `feel_rank@fdm:p2s:pla` 2 feel classes (10 pairs). The gear pairs (2 per
+process: rev 1.6 tight predicted tight, rev 1.4 free predicted tight) are below the 3 results a gap needs, so
+the gear gap is still unknown. None of them applies to a cnc-iso design.
 
 The gear model with the prior flank growth (0.05 mm) scored 1 of 2 builds: rev 1.6 tight (right), rev 1.4
 tight (wrong: it ran freely). Only a flank growth of 0 to 0.01 mm reproduces rev 1.4, which is CONSISTENT

@@ -64,9 +64,10 @@ class Store:
             {"predicted": predicted, "measured": measured, "build": build})
 
     def gap(self, model, quantity):
-        """Model error size: None with no pairs, max |error| below 5 pairs, else the 95th percentile."""
+        """Model error size: None below 3 pairs (too little to trust, even exact matches),
+        max |error| with 3-4 pairs, else the 95th percentile."""
         pairs = self._pairs.get(model, {}).get(quantity, [])
-        if not pairs:
+        if len(pairs) < 3:
             return None
         err = [abs(p["predicted"] - p["measured"]) for p in pairs]
         return float(max(err)) if len(err) < 5 else float(np.percentile(err, 95))

@@ -159,7 +159,7 @@ One `Design` object, built either from a generator or from a STEP.
 
   A model with no ledger entries yet reports "prior only, gap unknown". It never gives a bare PASS.
 
-  **Machined parts before any metal data:** the prior for a CNC part is its ISO band, which the vendor inspects, so its uncertainty is known. Those checks may report **"PASS on prior (ISO)"**. That is always kept apart from **"PASS on measured"**. FDM priors carry no such guarantee and stay UNCERTAIN until calibrated. With fewer than 5 ledger points, the gap is the largest observed error, not a percentile.
+  **Machined parts before any metal data:** the prior for a CNC part is its ISO band, which the vendor inspects, so its uncertainty is known. Those checks may report **"PASS on prior (ISO)"**. That is always kept apart from **"PASS on measured"**. FDM priors carry no such guarantee and stay UNCERTAIN until calibrated. With fewer than 3 ledger points the gap is unknown (no measured PASS, even from exact matches); with 3–4 it is the largest observed error; from 5 on, the 95th percentile (user decision, 2026-12-21).
 - **Hindcast pass criteria (my call):**
   - at least 90 % of joint feel classes match;
   - the gear free/locked state matches per stage;
