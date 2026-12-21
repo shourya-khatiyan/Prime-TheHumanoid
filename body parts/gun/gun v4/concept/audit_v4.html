@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Party blaster: audit of 3D concept v4</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f3f1ed,#15171a);--card:light-dark(#fff,#1e2125);--ink:light-dark(#16181b,#ebe9e5);--mute:light-dark(#5a5f66,#a3a8af);
+--line:light-dark(#dcd8d1,#33373d);--acc:#ff6a00;--crit:light-dark(#b3261e,#ff8a80);--high:light-dark(#b25e00,#ffb74d);--med:light-dark(#6b5d00,#e6d36a);--low:light-dark(#2f6b3a,#86d993)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,Segoe UI,sans-serif}
+.wrap{max-width:1080px;margin:auto;padding:28px 18px 70px}
+h1{font-size:clamp(24px,3.2vw,34px);margin:0 0 6px}h1 span{color:var(--acc)}
+h2{font-size:22px;margin:34px 0 10px;padding-top:8px;border-top:2px solid var(--line)}h3{font-size:17px;margin:20px 0 6px}
+p,li{max-width:86ch}.mute{color:var(--mute)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 18px;margin:12px 0}.verdict{border-left:5px solid var(--acc)}
+table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:8px;overflow:hidden;font-size:14.5px;margin:8px 0}
+th,td{text-align:left;vertical-align:top;padding:8px 10px;border-bottom:1px solid var(--line)}th{background:light-dark(#efece6,#262a2f);font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--mute)}
+tr:last-child td{border-bottom:0}td:first-child{white-space:nowrap}
+.b{display:inline-block;font-size:12px;font-weight:700;padding:1px 7px;border-radius:99px;border:1.5px solid currentColor;white-space:nowrap}
+.C{color:var(--crit)}.H{color:var(--high)}.M{color:var(--med)}.L{color:var(--low)}
+nav a{color:var(--acc);margin-right:12px;white-space:nowrap}
+pre{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px;overflow:auto;font-size:13px;line-height:1.45}
+@media(max-width:720px){table,thead,tbody,tr,td,th{display:block}thead{display:none}tr{border-bottom:1px solid var(--line);padding:6px 0}td{border:0;padding:3px 10px}td:first-child{white-space:normal}}
+</style></head><body><div class="wrap">
+<h1>Party blaster: <span>audit of v4</span></h1>
+<p class="mute">The model audited is <a href="https://claude.ai/artifact/19NrBKDwGn11NqAJmdJqNH">3D concept v4</a>: open can cradle under a slim stock, one battery, spark for the whole burn, printed two-mode launcher. I simulated a whole party, every press of every control including the firmware's edge cases, and a person building it from parts, checked against the 246 mm bed. Severity: <span class="b C">Critical</span> fire or injury risk, <span class="b H">High</span> won't work well or annoys the user, <span class="b M">Medium</span> assembly or comfort, <span class="b L">Low</span> polish.</p>
+<nav><a href="#top">Top findings</a><a href="#ctl">Controls & firmware</a><a href="#gas">Gas</a><a href="#conf">Confetti</a><a href="#ux">User experience</a><a href="#asm">Assembly & printing</a><a href="#elec">Wiring</a><a href="#bom">Cost</a></nav>
+
+<div class="card verdict"><h3 style="margin-top:0">Verdict</h3>
+<p>v4 is the best version so far: the can is visible and easy to change, there's one battery, and the stock is a normal length. I found <b>2 critical</b> issues. Both have <b>free fixes</b>: how the spark and valve are wired, and a clip that only closes when the can is fully locked. There are <b>10 high</b> issues. The biggest practical one: <b>the stock and the receiver-with-grip don't fit your 246 mm print bed</b>, so both must split, which means the grip can't be part of the shells after all. Nothing here needs new expensive parts.</p></div>
+
+<table id="top"><thead><tr><th>#</th><th>Finding</th><th>Why it matters</th><th>Fix (cost)</th></tr></thead><tbody>
+<tr><td><span class="b C">V1</span></td><td>The ESP switches the spark and the valve <b>separately</b>.</td><td>If the ESP freezes with the valve output stuck on, gas flows while you hold the trigger but the spark may be off, so gas comes out unlit.</td><td>Wire the valve and spark on <b>one switched line</b>: trigger, then one ESP MOSFET, then both the valve (via boost) and the spark (via buck). They can never be apart, and the ESP can only cut both. <b>Free.</b></td></tr>
+<tr><td><span class="b C">V2</span></td><td>Only the bayonet holds the can.</td><td>A can that isn't fully twisted still seats the clips, then vibrates back and unseals. That's a leak right under your face.</td><td>The <b>rear clip gets a hook over the can's bottom rim</b>, positioned so it only closes when the can is fully twisted and seated: "if it clicks shut, it's locked". <b>Free.</b></td></tr>
+<tr><td><span class="b H">V3</span></td><td>Parts too big for the 246 mm bed.</td><td>The stock (268 × 145) and the receiver shell with the grip built in (256 × 213) can't be printed in one piece, even on the diagonal.</td><td>Split the stock front/rear; the cradle's spine bridges the joint and stiffens it. Make the <b>grip separate</b> on a dovetail with 2 short side screws. <b>Free.</b></td></tr>
+<tr><td><span class="b H">V4</span></td><td>The can is exposed to knocks.</td><td>A bump on the can side levers the head's O-ring seal.</td><td>Raise the cradle's right wall, add a rubber bumper ring at the rear, and a soap-check rule after any knock. <b>Free.</b></td></tr>
+<tr><td><span class="b H">V5</span></td><td>The copper line flexes.</td><td>The head hangs in the cradle, and vibration from the jet and kick motor cracks a stiff copper bend over time.</td><td>One <b>pigtail loop</b> (1½ turns) between the head and the stock entry, and clips every 60 mm. <b>Free.</b></td></tr>
+<tr><td><span class="b H">V6</span></td><td>Spark module heat over many bursts.</td><td>5 s on, 3 s off repeated is about 60% duty. Cheap modules are only rated for 5–20 s single runs.</td><td>The firmware keeps a <b>spark budget</b> (e.g. max 25 s per minute), then a longer cool-down, shown on the LEDs. <b>Free.</b></td></tr>
+<tr><td><span class="b H">V7</span></td><td>Heat at the front.</td><td>After repeated bursts the brake and barrel get hot. A PETG front sight softens, and the HV lead lies close to the hot steel.</td><td>A metal front sight (aluminium or steel), and the HV lead in a silicone sleeve at least 5 mm off the barrel. <b>Low cost.</b></td></tr>
+<tr><td><span class="b H">V8</span></td><td>The torch-head knob sits outside on the left.</td><td>A bump changes the flame size or closes the gas.</td><td>Set the knob fully open, so the brass jet sets the flame size, and fit a printed knob cover. <b>Free.</b></td></tr>
+<tr><td><span class="b H">V9</span></td><td>Firing while charging.</td><td>The USB cable and charger sit near the flame, and the pack is stressed.</td><td>The ESP senses USB power and <b>blocks firing while charging</b>. <b>Free</b> (1 pin).</td></tr>
+<tr><td><span class="b H">V10</span></td><td>Air leaks in the printed launcher.</td><td>Section joints, the door and the window leak air and confetti dust, so the stream and burst get weaker.</td><td>O-ring grooves at the joints (bayonet sections), a foam gasket on the door, and the window glued from inside. <b>Low cost.</b></td></tr>
+<tr><td><span class="b H">V11</span></td><td>Shouldering with the can underneath.</td><td>The can end and cradle rear sit under the shoulder pocket and dig into your chest or armpit.</td><td>A rounded rubber bumper cap on the cradle rear, and the cradle ends 10 mm short of the butt. <b>Free.</b></td></tr>
+<tr><td><span class="b H">V12</span></td><td>Jet current through the magazine wires.</td><td>The jet likely pulls 15–25 A (an estimate). Thin wires or JST plugs would melt.</td><td>16 AWG wire and an XT30 plug from the magazine to the launcher. <b>About ₹60.</b></td></tr>
+</tbody></table>
+
+<h2 id="ctl">1 · Every control, every state (with the V1 fix)</h2>
+<table><thead><tr><th>User does</th><th>Gun does</th><th>Edge case checked</th></tr></thead><tbody>
+<tr><td>Power on</td><td>Self-test: valve click, LEDs, battery %, sensors read.</td><td>Battery too low: LEDs red, firing blocked.</td></tr>
+<tr><td>Selector to SAFE</td><td>The flame trigger is blocked mechanically and power is cut.</td><td>On a real AK the selector can't move while the trigger is pulled, so neither can ours.</td></tr>
+<tr><td>Flame trigger pulled</td><td>The trigger switch powers the shared line, so the <b>spark and valve start together</b>.</td><td>Confetti running: the jet cuts instantly (NC contact). In cool-down or over the spark budget: the ESP holds the line off and the LEDs blink.</td></tr>
+<tr><td>Held past 5 s</td><td>The ESP opens the line: valve and spark stop together. 3 s cool-down.</td><td>ESP frozen: both keep running only while you hold, and stop on release. The 5 s cap is lost only in that case.</td></tr>
+<tr><td>Released</td><td>The valve shuts at once. The spark runs another 0.3 s to burn off leftover gas.</td><td>About 1 s of afterburn at the brake is normal.</td></tr>
+<tr><td>Confetti tapped (&lt; 0.4 s)</td><td>Burst: the servo flap opens and the jet runs 1.5 s.</td><td>A tap during flame does nothing (interlock). Empty reservoir: you hear the jet and see no confetti, and the window shows empty.</td></tr>
+<tr><td>Confetti held</td><td>Stream: jet on, flap closed, the kick motor shakes the reservoir.</td><td>Battery sag on jet start can brown out the ESP's buck. Pick a buck that runs down to 5.5 V in.</td></tr>
+<tr><td>Both triggers together</td><td>Flame wins, confetti stops.</td><td>As designed.</td></tr>
+<tr><td>USB plugged in</td><td>Charging. All firing blocked (V9).</td><td></td></tr>
+<tr><td>Can changed</td><td>The first pull may only "pop": air in the line. The spark keeps going, so it lights once gas arrives.</td><td>A half-locked can is now impossible: the rear clip won't close (V2).</td></tr>
+</tbody></table>
+
+<h2 id="gas">2 · Gas</h2>
+<table><thead><tr><th>Check</th><th>v4 status</th><th>Sev.</th></tr></thead><tbody>
+<tr><td>Can fit and lock</td><td>Done in plain sight. Needs the V2 rim-hook clip to prove it's locked.</td><td><span class="b C">C</span></td></tr>
+<tr><td>Leak points</td><td>Head seal (open air), flare at the head outlet (open air), 2 flares at the valve (sealed stock front with drain vents), jet flare (at the brake). No joints inside the receiver.</td><td><span class="b L">L</span></td></tr>
+<tr><td>Orientation</td><td>Tilted 15.7°: gas only down to about −15° aim. Steeper down or rolled on the side can flare. You chose no tilt sensor for the prototype.</td><td><span class="b M">M</span></td></tr>
+<tr><td>Sun and heat</td><td>The can is now <b>exposed</b>, which is worse in sun than v3's enclosed can. The manual must say shade, and never leave it in a car.</td><td><span class="b H">H</span></td></tr>
+<tr><td>Gas per can</td><td>My estimate is roughly 50–120 bursts of 5 s, depending on the jet size chosen on the bench. Short bursts barely cool the can (about 0.5–1 °C each).</td><td><span class="b L">L</span></td></tr>
+<tr><td>Flow knob</td><td>Exposed. Set it fully open, so the jet sets the flow (V8).</td><td><span class="b H">H</span></td></tr>
+</tbody></table>
+
+<h2 id="conf">3 · Confetti</h2>
+<table><thead><tr><th>Check</th><th>v4 status</th><th>Sev.</th></tr></thead><tbody>
+<tr><td>Refill</td><td>A wider door with a funnel lip and a level window. Good.</td><td><span class="b L">L</span></td></tr>
+<tr><td>Air tightness</td><td>Printed section joints and the door leak (V10).</td><td><span class="b H">H</span></td></tr>
+<tr><td>Bridging</td><td>The kick motor on the launcher shakes the reservoir during stream.</td><td><span class="b L">L</span></td></tr>
+<tr><td>Bore finish</td><td>A printed inner pipe is rough, so the stream is slower. Sand it, or swap in Ø40 PVC later for about ₹40.</td><td><span class="b M">M</span></td></tr>
+<tr><td>Stream time and range</td><td>Unknown until a bench test. My guess is 20–40 s of stream per fill and a few metres of range.</td><td><span class="b M">M</span></td></tr>
+</tbody></table>
+
+<h2 id="ux">4 · User experience</h2>
+<table><thead><tr><th>Aspect</th><th>v4</th></tr></thead><tbody>
+<tr><td>Weight</td><td>~3.0 kg with a can, ~2.7 kg without (estimate). Fine for shows, and a sling helps.</td></tr>
+<tr><td>Balance</td><td>Centre of mass at x ≈ 432 mm, between the support hand (~330) and the grip (~580). Steady.</td></tr>
+<tr><td>Length of pull</td><td>359 mm, inside the normal adult range.</td></tr>
+<tr><td>Shouldering</td><td>The can end sits under the shoulder pocket and needs the bumper (V11).</td></tr>
+<tr><td>Changing the can</td><td>About 10 s, no tools, in plain sight. The clip "click" confirms the lock once V2 is in.</td></tr>
+<tr><td>Feedback</td><td>3 LEDs: armed, battery %, cool-down and faults. The kick motor gives a different buzz for flame and confetti.</td></tr>
+<tr><td>Putting it down</td><td>It rests on the magazine and the can cradle. A table-top stand or wall hook is better (accessory).</td></tr>
+<tr><td>Transport</td><td>Can out (quick now), SAFE on, battery not charging inside a car.</td></tr>
+</tbody></table>
+
+<h2 id="asm">5 · Assembly & printing (bed 246 mm)</h2>
+<table><thead><tr><th>#</th><th>Step</th><th>Problem</th><th>Fix</th></tr></thead><tbody>
+<tr><td>1</td><td>Print the stock</td><td>268 × 145 mm doesn't fit, even diagonally.</td><td>Front and rear sections with a dovetail and 2 screws. The cradle spine screws across the joint.</td></tr>
+<tr><td>2</td><td>Print the receiver shells</td><td>With the grip built in: 256 × 213 mm, doesn't fit. Without the grip: 216 × 90 mm, fits.</td><td>Separate grip halves on a dovetail with 2 short side screws.</td></tr>
+<tr><td>3</td><td>Launcher</td><td>Sections of 206 and 142 mm, Ø80, printed standing. They fit.</td><td>Bayonet joints with O-ring grooves.</td></tr>
+<tr><td>4</td><td>Gas parts</td><td>The head clamp must match the real torch head.</td><td>Measure the head when you buy it, then design the clamp ring (set screws).</td></tr>
+<tr><td>5</td><td>Copper line</td><td>It's threaded through the stock front, receiver top and into the barrel's rear end.</td><td>Lay it in the right shell's channel before closing. Pigtail loop at the head. Flare the ends after threading.</td></tr>
+<tr><td>6</td><td>Leak test</td><td>Must happen before the shells close.</td><td>Soap bubbles on every joint, 10 minutes.</td></tr>
+<tr><td>7</td><td>Wiring</td><td>High current from the magazine to the launcher.</td><td>XT30 with 16 AWG wire, plus a JST for signals.</td></tr>
+<tr><td>8</td><td>Close up</td><td>Inserts sit in the right halves, screw heads on the left.</td><td>M3 × 10/12/16 only.</td></tr>
+</tbody></table>
+
+<h2 id="elec">6 · Wiring (with the V1 and V9 fixes)</h2>
+<pre>
+ 2S pack (magazine, USB-C) ─┬─ X-Jet board (jet) ← start input: confetti trigger · flame-trigger NC · ESP enable
+                            ├─ buck 3.3 V ─ ESP32-C3 (reads both triggers, selector, battery V, USB sense; drives servo, kick motor, LEDs)
+                            └─ flame trigger switch ─ ESP MOSFET (5 s cap, cool-down, spark budget) ─┬─ boost 12 V ─ gas valve (+ flyback diode)
+                                                                                                    └─ buck 4.2 V ─ spark module
+   → valve and spark can only be on together; the ESP can only cut both.
+</pre>
+
+<h2 id="bom">7 · Prototype cost estimate (India, approximate)</h2>
+<table><thead><tr><th>Item</th><th>≈ ₹</th></tr></thead><tbody>
+<tr><td>Torch head (nozzle unscrews) + 4 × 220 g cans</td><td>450 + 600</td></tr>
+<tr><td>12 V NC gas valve (Zbotic)</td><td>661</td></tr>
+<tr><td>Boost + 2 buck boards, ESP32-C3, SG90 servo, 2 microswitches, 3 WS2812 LEDs, MOSFETs</td><td>~800</td></tr>
+<tr><td>¼" copper (1 m), flare nuts, adapters, brass jet</td><td>~650</td></tr>
+<tr><td>SS 20 mm barrel tube, brake and front sight fabrication</td><td>~700</td></tr>
+<tr><td>PETG ~1.8 kg, M3 inserts and screws, silicone sheet, HV sleeve, XT30, wires</td><td>~2,600</td></tr>
+<tr><td><b>Total (you already have the X-Jet, pack and spark module)</b></td><td><b>~6,500–7,000</b></td></tr>
+</tbody></table>
+<p class="mute">The weights, jet current, gas per can, stream time and costs are estimates. Prices change, so check them live. Flame length and confetti range need bench tests.</p>
+</div></body></html>

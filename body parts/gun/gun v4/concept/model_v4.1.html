@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Party blaster: 3D concept v4.1</title>
+<style>
+:root{color-scheme:dark;--ink:#eceae6;--mute:#a4a9b0;--line:#3a3e44;--accent:#ff6a00;--panel:rgba(22,24,27,.86)}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:radial-gradient(ellipse at 50% 38%,#6b717a 0%,#3a3e44 55%,#1f2124 100%);color:var(--ink);font:15px/1.45 system-ui,-apple-system,Segoe UI,sans-serif;overflow:hidden}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.top{position:fixed;left:16px;top:14px;right:16px;display:flex;flex-wrap:wrap;gap:10px;align-items:flex-start;justify-content:space-between;pointer-events:none}
+.title{pointer-events:auto;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px;max-width:430px}
+.title h1{margin:0;font-size:18px}.title h1 b{color:var(--accent)}.title p{margin:4px 0 0;color:var(--mute);font-size:13px}
+.bars{display:flex;flex-direction:column;gap:6px;align-items:flex-end}
+.ctrl{pointer-events:auto;display:flex;flex-wrap:wrap;gap:6px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:7px;justify-content:flex-end}
+.ctrl button{font:inherit;font-size:13.5px;color:var(--ink);background:#2a2e33;border:1px solid #454a51;border-radius:7px;padding:7px 11px;cursor:pointer;min-height:36px}
+.ctrl button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#111;font-weight:600}
+.ctrl button.fire{border-color:#7a4a22}
+.ctrl button:focus-visible{outline:2px solid #fff;outline-offset:1px}
+.ctrl .sep{width:1px;background:var(--line);margin:2px}
+#legend,#chg{position:fixed;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px;font-size:13px;overflow:auto}
+#legend{left:16px;bottom:14px;max-width:370px;max-height:calc(100% - 140px);display:none}
+#chg{right:16px;top:120px;max-width:390px;max-height:calc(100% - 190px)}
+#legend h2,#chg h2{margin:0 0 6px;font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute)}
+#legend ul{list-style:none;margin:0;padding:0}#legend li{display:flex;gap:8px;align-items:flex-start;margin:3px 0}
+#legend i{flex:0 0 12px;height:12px;border-radius:3px;margin-top:3px}
+#chg ul{margin:0;padding-left:18px}#chg li{margin:3px 0}
+#status{position:fixed;left:50%;transform:translateX(-50%);bottom:14px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 12px;font-size:13px;color:var(--mute);min-height:30px}
+#status b{color:var(--accent)}
+#err{position:fixed;inset:auto 16px 60px 16px;color:#ff8a80;font-size:13px}
+@media(max-width:760px){#legend{max-width:calc(100% - 32px);bottom:54px}#chg{left:16px;right:16px;max-width:none}.title{max-width:100%}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+</head>
+<body>
+<canvas id="c" aria-label="Rotatable 3D model of the party blaster concept v3"></canvas>
+<div class="top">
+  <div class="title"><h1>Party blaster · <b>3D concept v4.1</b></h1>
+    <p>Flame from the AK barrel, can in an open cradle under the stock, two-mode confetti launcher below. Drag to rotate, scroll to zoom, right-drag to pan.</p></div>
+  <div class="bars">
+    <div class="ctrl" role="toolbar" aria-label="Demo">
+      <button class="fire" id="fFlame" aria-pressed="false">Fire flame</button>
+      <button class="fire" id="fStream" aria-pressed="false">Confetti stream</button>
+      <button class="fire" id="fBurst">Confetti burst</button>
+      <span class="sep"></span>
+      <button id="bStock" aria-pressed="false">Release can</button>
+      <button id="bFill" aria-pressed="false">Open fill door</button>
+    </div>
+    <div class="ctrl" role="toolbar" aria-label="View">
+      <button id="bx" aria-pressed="false">X-ray</button>
+      <button id="bc" aria-pressed="true">What changed</button>
+      <button id="br" aria-pressed="false">Auto-rotate</button>
+      <span class="sep"></span>
+      <button data-view="q">3/4</button><button data-view="r">Right</button><button data-view="l">Left</button><button data-view="t">Top</button><button data-view="f">Front</button>
+    </div>
+  </div>
+</div>
+<aside id="chg" aria-label="What changed in v4.1"><h2>v4.1: fixes from the v4 audit</h2><ul>
+<li><b>V1 wiring:</b> the flame trigger feeds one switched line that powers the valve <i>and</i> the spark together. The ESP can only cut both, so gas can never flow without the spark being powered.</li>
+<li><b>V2 rim-hook rear clip:</b> it only closes over a fully twisted, seated can. "If it clicks shut, it's locked."</li>
+<li><b>V4/V11 rubber bumper</b> at the cradle rear, for knocks and your shoulder.</li>
+<li><b>V5 pigtail loop</b> in the copper line at the head, against vibration cracking.</li>
+<li><b>V6 spark budget</b> in firmware. <b>V9</b> no firing while USB charging.</li>
+<li><b>V8 knob cover:</b> the flow knob is set fully open under a clear cover. Fix: the head's clamp ring now grips only the head's rear half, so the knob no longer sits inside it.</li>
+<li><b>Printing (246 mm bed):</b> the stock splits front/rear at x 730 (seam), and the cradle spine bridges the joint. The grip is separate, on a dovetail with 2 short side screws.</li>
+<li><b>V12</b> XT30 + 16 AWG from the pack to the jet. HV lead in a silicone sleeve.</li>
+<li><b>Skipped for the prototype:</b> metal front sight (watch the PETG sight for softening), launcher O-rings and door gasket.</li>
+<li><b>Clearances:</b> head to grip 13 mm, copper pigtail to grip ≥ 13 mm, rim hook to stock bottom 7 mm, knob cover clear of the clamp ring, can to stock 3.5 mm, can to cradle 1.5 mm, lift-out over the lip 1 mm.</li></ul></aside>
+<div id="legend" aria-live="polite"><h2>Inside (X-ray)</h2><ul id="lg"></ul></div>
+<div id="status" role="status">Ready. Selector: <b>ARMED</b></div>
+<div id="err"></div>
+
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
+
+// ---------- renderer, scene, camera ----------
+const canvas = document.getElementById('c');
+const renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.45;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+const scene = new THREE.Scene();
+scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+const camera = new THREE.PerspectiveCamera(32, 1, 5, 12000);
+const controls = new OrbitControls(camera, canvas); controls.enableDamping = true;
+scene.add(new THREE.HemisphereLight(0xdfe6ff, 0x202020, 0.55));
+const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(200, 900, 500); sun.target.position.set(380, -60, 0); scene.add(sun, sun.target);
+sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, {left:-900, right:900, top:700, bottom:-700, near:100, far:2600}); sun.shadow.bias = -0.0005;
+const fill = new THREE.DirectionalLight(0xffe2c8, 0.7); fill.position.set(900, 200, 700); scene.add(fill);
+const rim = new THREE.DirectionalLight(0xcfe0ff, 0.9); rim.position.set(1400, 300, -900); scene.add(rim);
+const rim2 = new THREE.DirectionalLight(0xcfe0ff, 0.6); rim2.position.set(-600, 250, 900); scene.add(rim2);
+const GROUND_Y = -252;
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(6000, 6000), new THREE.ShadowMaterial({opacity:0.28}));
+ground.rotation.x = -Math.PI / 2; ground.position.y = GROUND_Y; ground.receiveShadow = true; scene.add(ground);
+
+// ---------- materials ----------
+function stippleTex(){
+  const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
+  g.fillStyle = '#808080'; g.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 5200; i++){ g.fillStyle = Math.random() < .5 ? '#fff' : '#000'; g.globalAlpha = .55; g.beginPath(); g.arc(Math.random() * 256, Math.random() * 256, .6 + Math.random() * 1.3, 0, 7); g.fill(); }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(.06, .06); return t;
+}
+const stip = stippleTex();
+const M = {
+  metal: new THREE.MeshStandardMaterial({color:0x3a3f46, metalness:.7, roughness:.34}),
+  steel: new THREE.MeshStandardMaterial({color:0x5d636b, metalness:.85, roughness:.28}),
+  poly:  new THREE.MeshStandardMaterial({color:0x222428, metalness:.05, roughness:.6}),
+  poly2: new THREE.MeshStandardMaterial({color:0x2d3136, metalness:.08, roughness:.52}),
+  grip:  new THREE.MeshStandardMaterial({color:0x26282c, metalness:.03, roughness:.8, bumpMap:stip, bumpScale:1.4}),
+  dark:  new THREE.MeshStandardMaterial({color:0x050506, metalness:.2, roughness:.85}),
+  orange:new THREE.MeshStandardMaterial({color:0xff6a00, metalness:.25, roughness:.4}),
+  rubber:new THREE.MeshStandardMaterial({color:0x151617, metalness:0, roughness:.9}),
+};
+const SHELL = Object.values(M);
+SHELL.forEach(m => { m.side = THREE.DoubleSide; m.userData.op = m.opacity; m.userData.tr = m.transparent; });
+
+const gun = new THREE.Group(); scene.add(gun);
+const inner = new THREE.Group(); inner.visible = false; gun.add(inner);
+function add(mesh, parent = gun){ mesh.castShadow = true; mesh.receiveShadow = true; parent.add(mesh); return mesh; }
+
+// ---------- geometry helpers (mm; x = muzzle -> butt, y up, z = gun's left side) ----------
+const T = (d) => d * Math.PI / 180;
+const arc = (cx, cy, r, a0, a1, n = 24) => Array.from({length:n + 1}, (_, i) => { const a = T(a0 + (a1 - a0) * i / n); return [cx + r * Math.cos(a), cy + r * Math.sin(a)]; });
+const rrect = (x0, y0, x1, y1, r) => [...arc(x1 - r, y1 - r, r, 0, 90, 6), ...arc(x0 + r, y1 - r, r, 90, 180, 6), ...arc(x0 + r, y0 + r, r, 180, 270, 6), ...arc(x1 - r, y0 + r, r, 270, 360, 6)];
+/** closed smooth outline through control points (catmull-rom) */
+function smooth(ctrl, n = 160, t = .4){ const c = new THREE.CatmullRomCurve3(ctrl.map(([x, y]) => new THREE.Vector3(x, y, 0)), true, 'catmullrom', t); return c.getPoints(n).map(v => [v.x, v.y]); }
+function shape(pts){ const s = new THREE.Shape(); s.moveTo(...pts[0]); for (let i = 1; i < pts.length; i++) s.lineTo(...pts[i]); s.closePath(); return s; }
+/** side profile in (x, y) extruded across the gun, centred on z */
+function side(pts, w, mat, {bevel = 2.5, z = 0, parent = gun, seg = 4} = {}){
+  const d = Math.max(.2, w - 2 * bevel);
+  const g = new THREE.ExtrudeGeometry(shape(pts), {depth:d, bevelEnabled:bevel > 0, bevelThickness:bevel, bevelSize:bevel, bevelSegments:seg, curveSegments:12});
+  g.translate(0, 0, z - d / 2); return add(new THREE.Mesh(g, mat), parent);
+}
+/** cross-section in (u, y) extruded along x; u maps to -z */
+function sect(pts, x0, len, mat, {bevel = 1.5, parent = gun} = {}){
+  const d = Math.max(.2, len - 2 * bevel);
+  const g = new THREE.ExtrudeGeometry(shape(pts), {depth:d, bevelEnabled:bevel > 0, bevelThickness:bevel, bevelSize:bevel * .6, bevelSegments:3});
+  g.rotateY(Math.PI / 2); g.translate(x0 + bevel, 0, 0); return add(new THREE.Mesh(g, mat), parent);
+}
+/** surface of revolution about an x-parallel axis; prof = [[r, x], ...] */
+function lathe(prof, mat, {y = 0, z = 0, seg = 64, parent = gun} = {}){
+  const g = new THREE.LatheGeometry(prof.map(p => new THREE.Vector2(p[0], p[1])), seg);
+  g.rotateZ(-Math.PI / 2); g.translate(0, y, z); return add(new THREE.Mesh(g, mat), parent);
+}
+function cylX(r, x0, x1, mat, {y = 0, z = 0, seg = 40, parent = gun} = {}){ const g = new THREE.CylinderGeometry(r, r, x1 - x0, seg); g.rotateZ(Math.PI / 2); g.translate((x0 + x1) / 2, y, z); return add(new THREE.Mesh(g, mat), parent); }
+function cylZ(r, z0, z1, x, y, mat, {seg = 28, parent = gun} = {}){ const g = new THREE.CylinderGeometry(r, r, z1 - z0, seg); g.rotateX(Math.PI / 2); g.translate(x, y, (z0 + z1) / 2); return add(new THREE.Mesh(g, mat), parent); }
+function cylY(r, y0, y1, x, z, mat, {parent = gun} = {}){ const g = new THREE.CylinderGeometry(r, r, y1 - y0, 20); g.translate(x, (y0 + y1) / 2, z); return add(new THREE.Mesh(g, mat), parent); }
+function box(x0, x1, y0, y1, z0, z1, mat, {r = 1, parent = gun} = {}){
+  const w = x1 - x0, h = y1 - y0, d = z1 - z0;
+  const g = new RoundedBoxGeometry(w, h, d, 2, Math.max(.05, Math.min(r, w / 2 - .01, h / 2 - .01, d / 2 - .01)));
+  const m = add(new THREE.Mesh(g, mat), parent); m.position.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2); return m;
+}
+function obox(cx, cy, cz, a, b, c, rot, mat, opt = {}){ const m = box(-a / 2, a / 2, -b / 2, b / 2, -c / 2, c / 2, mat, opt); m.position.set(cx, cy, cz); m.rotation.z = rot; return m; }
+function tube(pts, r, mat, {parent = gun} = {}){ const c = new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p))); return add(new THREE.Mesh(new THREE.TubeGeometry(c, 90, r, 12, false), mat), parent); }
+function rail(x0, x1, y, w = 21){
+  box(x0, x1, y, y + 4, -w / 2, w / 2, M.metal, {r:1});
+  for (let x = x0 + 3; x + 5.3 < x1; x += 10) box(x, x + 5.3, y + 4, y + 7.6, -w / 2 + 1, w / 2 - 1, M.metal, {r:.8});
+}
+function disc(r, x, y, z, mat, {parent = gun} = {}){ const d = new THREE.Mesh(new THREE.CircleGeometry(r, 40), mat); d.rotation.y = -Math.PI / 2; d.position.set(x, y, z); parent.add(d); return d; }
+
+// ======================= OUTSIDE =======================
+// --- muzzle brake (AK-74 style) with side ports; orange marking at its rear, away from the flame
+lathe([[9, 0], [12, 0], [13.2, 1.5], [13.2, 20], [12.2, 21.5], [12.2, 24], [13.2, 25.5], [13.2, 50], [12.2, 52], [12.2, 64], [10.5, 66]], M.metal);
+lathe([[12.4, 52], [13.8, 52.6], [13.8, 63.4], [12.4, 64]], M.orange);
+for (const s of [1, -1]) box(28, 44, -4.5, 4.5, s * 12.6 - 1, s * 12.6 + 1, M.dark, {r:1.5});
+box(6, 18, 9, 13.6, -3, 3, M.dark, {r:1});
+lathe([[0, -.2], [9, -.2]], M.dark);
+// --- barrel, front sight with ears and post, bayonet lug, gas block, gas tube
+cylX(10, 64, 392, M.steel);
+side(smooth([[90, -14], [128, -14], [130, 4], [127, 14], [124, 40], [119, 40], [118, 24], [104, 24], [103, 40], [98, 40], [95, 14], [90, 4]], 120, .15), 22, M.metal, {bevel:2});
+cylY(1.3, 24, 37, 111, 0, M.steel);
+box(96, 124, -12.6, -9.4, -2, 2, M.dark, {r:.8});
+side(rrect(92, -26, 118, -14, 3), 12, M.metal, {bevel:1.5});
+side(rrect(188, -14, 222, 28, 6), 26, M.metal, {bevel:3});
+cylZ(2.6, -14, 14, 205, 20, M.steel);
+cylX(6, 222, 392, M.steel, {y:20});
+// --- tactical handguard: rounded lower + rounded gas-tube cover, slots, end caps, bottom rail + launcher clamps
+const HGL = rrect(-25, -30, 25, 14, 10).map(([u, v]) => [u, v]);
+sect(HGL, 228, 152, M.poly, {bevel:2});
+sect(rrect(-19, 12, 19, 35, 11), 228, 152, M.poly2, {bevel:2});
+for (const x of [224, 378]) sect(rrect(-27, -32, 27, 16, 11), x, 7, M.metal, {bevel:1});
+for (const s of [1, -1]) {
+  for (const y of [-17, -4]) for (const x of [240, 272, 304, 336]) box(x, x + 24, y - 3.2, y + 3.2, s * 26.3 - .9, s * 26.3 + .9, M.dark, {r:1.6});
+  for (const x of [246, 290, 334]) { const m = obox(x + 10, 24, s * 19.8, 26, 5, 1.6, 0, M.dark, {r:1.2}); }
+}
+// --- receiver: rounded box, dimples, rivets, magwell, rear sight, dust cover with ribs + rail, LEDs, USB-C flap
+side(rrect(384, -36, 600, 30, 7), 44, M.metal, {bevel:3.5});
+for (const s of [1, -1]) {
+  for (const [x, y] of [[396, -27], [410, -27], [396, 20], [586, -27], [586, 20], [572, -27]]) cylZ(2.2, s * 22.6 - 1.2, s * 22.6 + 1.2, x, y, M.steel, {seg:16});
+  const dm = cylZ(7, s * 22.6 - .8, s * 22.6 + .8, 442, -14, M.dark, {seg:24}); dm.scale.set(1.8, 1, 1); dm.position.x = 442 - 442 * 1.8;
+  side(rrect(486, -26, 556, 4, 6), 1, M.poly2, {bevel:0, z:s * 22.7});
+}
+side(rrect(406, -52, 474, -32, 5), 46, M.metal, {bevel:2.5});
+box(476, 486, -56, -38, -7, 7, M.metal, {r:2});
+side(smooth([[384, 30], [420, 30], [421, 42], [414, 52], [392, 52], [384, 42]], 80, .2), 34, M.metal, {bevel:2});
+box(394, 412, 47, 53, -5, 5, M.steel, {r:1});
+sect(smooth([[-21, 30], [21, 30], [21.5, 38], [15, 46], [-15, 46], [-21.5, 38]], 80, .25), 418, 178, M.metal, {bevel:2});
+for (const s of [1, -1]) box(424, 590, 38.5, 41, s * 20.6 - .9, s * 20.6 + .9, M.steel, {r:.7});
+rail(424, 586, 45);
+[[0xff6a00, -8], [0x3ddc84, 0], [0x3db8ff, 8]].forEach(([c, z]) => { const m = new THREE.MeshStandardMaterial({color:c, emissive:c, emissiveIntensity:1.7}); cylY(2.4, 44, 47.6, 591, z, m); });
+// --- selector lever (right side): long AK lever with finger tab; charging handle
+side(rrect(520, 10, 564, 18, 4), 1.6, M.metal, {bevel:.4, z:-22.9});
+side(smooth([[452, 4], [460, 2], [464, 10], [568, 21], [575, 26], [569, 30], [462, 18], [451, 12]], 80, .2), 2, M.steel, {bevel:.5, z:-24.9});
+cylZ(5, -27, -22, 570, 25, M.steel);
+cylZ(5.5, -38, -22, 566, 14, M.metal); cylZ(7.2, -42, -37, 566, 14, M.steel);
+// --- trigger guard and flame trigger
+tube([[480, -35, 0], [482, -56, 0], [494, -70, 0], [520, -74, 0], [540, -66, 0], [548, -50, 0], [550, -35, 0]], 3.4, M.metal);
+side(smooth([[504, -36], [513, -36], [512, -48], [507, -62], [500, -69], [496, -66], [503, -54]], 60, .3), 7, M.orange, {bevel:1});
+// --- pistol grip: palm swell, finger grooves, stippled, base cap
+const GRIP = smooth([[545, -36], [597, -36], [604, -52], [613, -84], [627, -122], [638, -148], [631, -158], [598, -161], [588, -150], [583, -131], [575, -119], [579, -109], [571, -97], [566, -87], [570, -77], [561, -64], [551, -50]], 180, .45);
+side(GRIP, 30, M.grip, {bevel:8, seg:6});
+for (const s of [1, -1]) { box(546, 598, -38.6, -37.6, s * 15.2 - .5, s * 15.2 + .5, M.dark, {r:.3}); for (const x of [556, 586]) cylZ(2.6, s * 15 - .6, s * 15 + .9, x, -44, M.steel, {seg:14}); }
+side(smooth([[592, -150], [634, -150], [640, -157], [633, -163], [597, -165], [590, -158]], 60, .3), 32, M.rubber, {bevel:3});
+for (const s of [1, -1]) for (let i = 0; i < 4; i++) { const y = -70 - i * 18; obox(590 + i * 6.2, y, s * 15.4, 22, 2, 1.2, T(-20), M.dark, {r:.5}); }
+// --- banana magazine (2S pack) with side ribs, front ribs, floor plate + USB-C
+const MC = [140, -36], MR = 300;
+const mOut = [], mIn = []; for (let i = 0; i <= 30; i++) { const th = T(-38 * i / 30), w = 58 + 12 * i / 30; mOut.push([MC[0] + (MR + w / 2) * Math.cos(th), MC[1] + (MR + w / 2) * Math.sin(th)]); mIn.push([MC[0] + (MR - w / 2) * Math.cos(th), MC[1] + (MR - w / 2) * Math.sin(th)]); }
+side([...mOut, ...mIn.reverse()], 34, M.poly2, {bevel:3.5});
+for (const s of [1, -1]) for (let k = 0; k < 6; k++) { const th = T(-6 - k * 5.4), w = 58 + 12 * (6 + k * 5.4) / 38; obox(MC[0] + MR * Math.cos(th), MC[1] + MR * Math.sin(th), s * 17.6, w - 16, 3, 1.4, th, M.poly, {r:.6}); }
+for (let k = 0; k < 7; k++) { const th = T(-4 - k * 5), w = 58 + 12 * (4 + k * 5) / 38, r = MR - w / 2 - 1.5; obox(MC[0] + r * Math.cos(th), MC[1] + r * Math.sin(th), 0, 5, 3.2, 26, th, M.poly, {r:.8}); }
+{ const th = T(-38), t = [Math.sin(th), -Math.cos(th)], c = [MC[0] + MR * Math.cos(th) + 5 * t[0], MC[1] + MR * Math.sin(th) + 5 * t[1]];
+  obox(c[0], c[1], 0, 78, 9, 40, th, M.metal, {r:2.5}); obox(c[0] + 4.6 * t[0], c[1] + 4.6 * t[1], 0, 9, 1.2, 3.4, th, M.dark, {r:.4}); }
+// --- slim AK-74M-style stock; its bottom line follows the can's 15.7 deg tilt; lightening cut-out; drain vents
+const SB = (x) => -36 - (x - 600) * 0.2816;          // outer bottom line of the stock (can cradle hangs 36 mm below it)
+const TILT = Math.atan(0.2816);
+{ const top = [[596, 31], [700, 30], [800, 28], [858, 25]], bot = [864, 820, 760, 700, 650, 604].map(x => [x, SB(x) + 4]);
+  const sh = shape(smooth([...top, [864, 18], ...bot, [596, 0]], 220, .08));
+  sh.holes.push(new THREE.Path(smooth([[670, 12], [800, 8], [828, -8], [826, -72], [806, -84], [706, -56], [672, -34]], 80, .3).map(([x, y]) => new THREE.Vector2(x, y))));
+  const g = new THREE.ExtrudeGeometry(sh, {depth:28, bevelEnabled:true, bevelThickness:6, bevelSize:4, bevelSegments:5, curveSegments:12});
+  g.translate(0, 0, -14); add(new THREE.Mesh(g, M.poly)); }
+side(smooth([[590, 30], [624, 31], [626, -38], [592, -34]], 60, .2), 46, M.poly, {bevel:4});
+box(724, 826, 30, 36, -14, 14, M.poly2, {r:3});
+for (const s of [1, -1]) { side([[728, 31], [731, 31], [731, SB(731) + 3.5], [728, SB(728) + 3.5]], .8, M.dark, {bevel:0, z:s * 20.2}); }
+for (const x of [616, 628, 640]) { const m = obox(x, SB(x) + .3, 9, 7, 1.2, 8, -TILT, M.dark, {r:.4}); }
+// butt plate with ribbed rubber pad
+side([[852, SB(852) + 2.5], [864, SB(864) + 2.5], [864, 26], [852, 28]], 44, M.poly, {bevel:2});
+for (let y = SB(866) + 8; y < 22; y += 9) box(865, 869, y, y + 4.5, -19, 19, M.rubber, {r:1.2});
+// --- open can cradle under the stock: wraps the right side and bottom, left side open behind two quick clips
+const cradle = new THREE.Group(); gun.add(cradle);
+const CX0 = 640, CY0 = SB(640) - 36; cradle.position.set(CX0, CY0, 0); cradle.rotation.z = -TILT;
+const band = (r0, r1, a0, a1, n = 30) => [...Array.from({length:n + 1}, (_, i) => { const a = T(a0 + (a1 - a0) * i / n); return [-r1 * Math.cos(a), r1 * Math.sin(a)]; }),
+                                          ...Array.from({length:n + 1}, (_, i) => { const a = T(a1 - (a1 - a0) * i / n); return [-r0 * Math.cos(a), r0 * Math.sin(a)]; })];
+sect(band(34, 37.5, 100, 280), 50, 186, M.poly2, {bevel:1, parent:cradle});
+lathe([[20.5, 24], [26, 24], [27.5, 25.5], [27.5, 36.5], [26, 38], [20.5, 38]], M.metal, {parent:cradle});
+box(12, 232, 33.5, 36, -18, -4, M.poly2, {r:1, parent:cradle});
+for (const x of [74, 150, 214]) box(x, x + 8, -37.6, -36.2, -14, 14, M.dark, {r:.6, parent:cradle});
+const clips = [];
+for (const x of [96, 216]) { const g = new THREE.Group(); cradle.add(g); const hz = 37.5 * Math.cos(T(280)), hy = 37.5 * Math.sin(T(280));
+  g.position.set(0, hy, hz);
+  const m = sect(band(37.6, 40.2, -80, 100), x, 14, M.orange, {bevel:.6, parent:g}); m.geometry.translate(0, -hy, -hz);
+  const k = cylX(2.4, x - 1, x + 15, M.steel, {y:hy, z:hz, parent:g}); k.geometry.translate(0, -hy, -hz);
+  if (x === 216) { const h = sect(band(20, 40.2, -55, 75), 234.6, 3.4, M.orange, {bevel:.5, parent:g}); h.geometry.translate(0, -hy, -hz); }
+  clips.push(g); }
+// rubber bumper at the cradle rear: protects the can end and the shoulder (V4, V11)
+sect(band(33.5, 40, 100, 280), 236, 9, M.rubber, {bevel:2, parent:cradle});
+// torch-head body (can adapter + flow knob), fixed in the clamp ring; the can clips in behind it
+M.can = new THREE.MeshStandardMaterial({color:0xb8392d, metalness:.55, roughness:.35}); M.can.userData.op = 1; M.can.userData.tr = false; SHELL.push(M.can);
+lathe([[0, 0], [14, 0], [18, 4], [20, 6], [20, 38], [21, 40], [0, 40]], M.steel, {parent:cradle});
+cylZ(6, 19, 29, 10, 0, M.orange, {parent:cradle}); { const cv = new THREE.MeshStandardMaterial({color:0x9aa4ad, transparent:true, opacity:.45, roughness:.1}); cv.userData.op = .45; cv.userData.tr = true; SHELL.push(cv); cylZ(8.5, 19, 33, 10, 0, cv, {parent:cradle}); }
+const canG = new THREE.Group(); cradle.add(canG);
+lathe([[0, 40], [20, 40], [24, 46], [24, 54], [0, 54]], M.steel, {parent:canG});
+lathe([[0, 54], [30, 54], [32.5, 58], [32.5, 230], [30, 234], [0, 234]], M.can, {parent:canG});
+for (const x of [120, 160]) lathe([[32.6, x], [32.8, x + .2], [32.8, x + 8], [32.6, x + 8.2]], M.steel, {parent:canG});
+// --- under-barrel confetti launcher (GP-25 style): body, rifled front ring, front face with exit + silicone flaps,
+//     rear intake grille, clamp, fill door, trigger housing with confetti trigger
+const LY = -76, LR = 38, PY = -92;
+lathe([[34, 380], [LR, 372], [LR, 44], [39.6, 42], [39.6, 14], [36, 12]], M.poly2, {y:LY});
+for (let x = 18; x <= 38; x += 5) lathe([[39.7, x], [40.3, x + 1], [40.3, x + 2.4], [39.7, x + 3.4]], M.metal, {y:LY});
+for (const x of [96, 104, 112]) lathe([[38.3, x], [38.9, x + .5], [38.9, x + 3], [38.3, x + 3.5]], M.dark, {y:LY});
+disc(37, 12.2, LY, 0, M.poly);
+disc(19, 12, PY, 0, M.dark);
+box(11.2, 12.4, PY - 18, PY + 18, -.5, .5, M.rubber, {r:.2}); box(11.2, 12.4, PY - .5, PY + .5, -18, 18, M.rubber, {r:.2});
+lathe([[LR, 372], [30, 388], [0, 392]], M.poly2, {y:LY});
+for (const r of [7, 13, 19, 25]) lathe([[r, 392 - r * .1333 + .4], [r + 3, 392 - (r + 3) * .1333 + .4]], M.dark, {y:LY});
+box(240, 360, -38, -31, -12, 12, M.metal, {r:1.5});
+M.smoke = new THREE.MeshStandardMaterial({color:0x7a6a4a, metalness:0, roughness:.15, transparent:true, opacity:.55}); M.smoke.userData.op = .55; M.smoke.userData.tr = true; SHELL.push(M.smoke);
+for (const x of [44, 250]) lathe([[38.1, x], [38.9, x + .4], [38.9, x + 1.2], [38.1, x + 1.6]], M.dark, {y:LY});
+box(46, 54, LY - 5, LY + 5, -40.5, -38.2, M.orange, {r:1});
+for (const x of [248, 334]) box(x, x + 18, -38, -29, -17, 17, M.metal, {r:2});
+// fill door, top-left, hinged along the top
+const fd = new THREE.Group(); gun.add(fd);
+const FA0 = 14, FA1 = 78, FHZ = LR * Math.cos(T(FA1)), FHY = LY + LR * Math.sin(T(FA1));
+fd.position.set(0, FHY, FHZ);
+const ann = (r0, r1, a0, a1) => [...Array.from({length:21}, (_, i) => { const a = T(a0 + (a1 - a0) * i / 20); return [-r1 * Math.cos(a), LY + r1 * Math.sin(a)]; }), ...Array.from({length:21}, (_, i) => { const a = T(a1 - (a1 - a0) * i / 20); return [-r0 * Math.cos(a), LY + r0 * Math.sin(a)]; })];
+{ const m = sect(ann(37.4, 39.4, FA0, FA1), 100, 136, M.poly, {bevel:.6, parent:fd}); m.geometry.translate(0, -FHY, -FHZ);
+  const e = sect(ann(39.3, 41.2, FA0, FA0 + 8), 104, 128, M.orange, {bevel:.4, parent:fd}); e.geometry.translate(0, -FHY, -FHZ);
+  for (const x of [108, 212]) { const h = cylX(2.6, x, x + 20, M.steel, {y:FHY, z:FHZ, parent:fd}); h.geometry.translate(0, -FHY, -FHZ); } }
+sect(ann(38.1, 38.9, -18, 8), 60, 230, M.smoke, {bevel:.3});
+// trigger housing + confetti trigger + guard + sling loop
+side(rrect(292, -132, 364, -106, 7), 34, M.poly, {bevel:3});
+for (const s of [1, -1]) for (let x = 302; x < 356; x += 8) box(x, x + 3, -127, -111, s * 17.3 - .6, s * 17.3 + .6, M.dark, {r:.5});
+side(smooth([[326, -132], [336, -132], [336, -140], [331, -154], [325, -157], [322, -153], [327, -141]], 60, .3), 8, M.orange, {bevel:1});
+tube([[298, -130, 0], [300, -150, 0], [314, -166, 0], [344, -166, 0], [358, -150, 0], [360, -130, 0]], 3.2, M.metal);
+tube([[368, -110, -12], [380, -120, -12], [368, -130, -12]], 2, M.steel);
+
+// ======================= INSIDE (X-ray) =======================
+const legend = [];
+function im(color, label){ const m = new THREE.MeshStandardMaterial({color, transparent:true, opacity:.85, roughness:.5, metalness:.1}); if (label) legend.push([color, label]); return m; }
+const I = {
+  can:  im(0xe0443e, 'Kick motor on the launcher: buzz feedback + shakes the reservoir so confetti never bridges'),
+    valve:im(0xb48c4c, '12 V normally-closed valve inside the sealed stock front (drain vents below); can + head stay outside in open air'),
+  cu:   im(0xd9824b, '¼" copper line, one piece, flare ends, pigtail loop at the head for vibration: head → valve → receiver top → inside the barrel'),
+  jetb: im(0xffd36b, 'Brass gas jet + flame holder inside the brake; brake ports feed air'),
+  hv:   im(0xff3b3b, 'Spark generator in the handguard; HV lead in a silicone sleeve, ≥5 mm off the barrel'),
+  esp:  im(0x2ad4c4, 'ESP32-C3 (V1): trigger → ONE switched line feeds valve + spark together; ESP can only cut both. 5 s max, 3 s cool-down, spark budget, no firing while charging'),
+  boost:im(0x9be7ff, 'Boost 7.4 → 12 V (valve) + buck 7.4 → 4.2 V (spark): everything runs on the one 2S pack'),
+    bat:  im(0x8a6cff, 'The only battery: 2S 7.4 V 80 × 50 × 20 in the magazine, USB-C in the floor plate'),
+  jet:  im(0x4aa3ff, 'X-Jet core at the launcher rear; air in through the rear grille'),
+  mesh: im(0xffffff, 'Mesh after the jet + microswitches on both triggers'),
+  pipe: im(0xf4c542, 'Inner pipe Ø40 (low in the tube) with feed slots on top'),
+  res:  im(0xa2d65a, 'Confetti reservoir ~0.6 L (crescent above the pipe)'),
+  servo:im(0x7fd18b, 'Servo air-flap: closed = stream, open = burst'),
+  lv:   im(0xffb347, 'Wiring: XT30 + 16 AWG from the pack to the jet (15–25 A est.); signals on a JST plug'),
+};
+// gas side: valve inside the sealed stock front; copper from the open-air head up into the stock
+box(612, 662, -34, -10, -12, 12, I.valve, {r:2, parent:inner}); cylY(11, -10, 24, 637, 0, I.valve, {parent:inner});
+{ const pts = [[638, -82, 0], [634, -74, 0]]; for (let k = 0; k <= 36; k++) { const a = k / 36 * 3 * Math.PI; pts.push([628 + 7 * Math.cos(a), -66 + 7 * Math.sin(a) * .35 + k * .25, 7 * Math.sin(a)]); } pts.push([622, -46, 0], [614, -30, 0]); tube(pts, 2.2, I.cu, {parent:inner}); }
+tube([[650, -10, 0], [640, -2, 0], [604, 6, 0], [592, 20, 0], [580, 36, 0], [430, 36, 0], [400, 24, 0], [390, 4, 0], [370, 0, 0], [30, 0, 0]], 2.4, I.cu, {parent:inner});
+cylX(4, 22, 32, I.jetb, {parent:inner}); lathe([[5, 8], [8.5, 8], [8.5, 20], [5, 20]], I.jetb, {parent:inner});
+box(250, 300, -26, -12, -9, 9, I.hv, {r:3, parent:inner});
+tube([[250, -19, 4], [180, -13, 6], [80, -11, 6], [20, -9, 4], [6, -5, 2]], 2.6, I.hv, {parent:inner});
+// receiver electronics
+box(500, 536, 12, 26, -12, 12, I.esp, {r:1.5, parent:inner});
+box(540, 568, 12, 24, -10, 10, I.boost, {r:1.5, parent:inner});
+box(500, 548, -14, 4, -12, 12, I.boost, {r:2, parent:inner});
+box(516, 530, -33, -24, -5, 5, I.mesh, {r:1, parent:inner}); box(322, 338, -128, -120, -5, 5, I.mesh, {r:1, parent:inner});
+{ const th = T(-24), c = [MC[0] + MR * Math.cos(th), MC[1] + MR * Math.sin(th)]; obox(c[0], c[1], 0, 50, 80, 20, th, I.bat, {r:3, parent:inner}); }
+// confetti launcher internals
+cylX(24, 300, 372, I.jet, {y:PY + 8, parent:inner});
+{ const d = new THREE.Mesh(new THREE.CircleGeometry(24, 32), new THREE.MeshBasicMaterial({color:0xffffff, wireframe:true})); d.rotation.y = Math.PI / 2; d.position.set(297, PY + 8, 0); inner.add(d); }
+cylX(20, 12, 296, I.pipe, {y:PY, parent:inner});
+for (let x = 70; x < 280; x += 26) box(x, x + 14, PY + 18, PY + 21, -9, 9, M.dark, {r:.6, parent:inner});
+{ const crescent = []; for (let i = 0; i <= 40; i++) { const a = T(-28 + 236 * i / 40); crescent.push([-35 * Math.cos(a), LY + 35 * Math.sin(a)]); }
+  for (let i = 40; i >= 0; i--) { const a = T(-28 + 236 * i / 40); crescent.push([-(22 * Math.cos(a)), PY + 22 * Math.sin(a) + 2]); }
+  sect(crescent, 48, 240, I.res, {bevel:2, parent:inner}); }
+box(292, 300, LY - 6, LY + 30, -18, 18, I.servo, {r:1, parent:inner});
+cylX(5, 298, 318, I.can, {y:-119, parent:inner});
+tube([[420, -120, 10], [376, -116, 14], [364, -104, 14], [352, PY + 30, 10]], 3.4, I.lv, {parent:inner});
+tube([[440, -40, -10], [460, -10, -12], [500, 0, -12]], 2, I.lv, {parent:inner});
+document.getElementById('lg').innerHTML = legend.map(([c, t]) => `<li><i style="background:#${c.toString(16).padStart(6, '0')}"></i><span>${t}</span></li>`).join('');
+
+// ======================= EFFECTS: flame + confetti =======================
+const flame = new THREE.Group(); flame.position.set(4, 0, 0); flame.rotation.z = T(-5); scene.add(flame); flame.visible = false;
+const fl = [];
+[[0xffe39a, 22, 200, .9], [0xffa733, 42, 380, .55], [0xff6a1a, 62, 520, .36]].forEach(([c, r, len, op]) => {
+  const prof = [[0, 0], [r * .25, -len * .04], [r * .7, -len * .22], [r, -len * .5], [r * .75, -len * .76], [r * .3, -len * .93], [0, -len]];
+  const g = new THREE.LatheGeometry(prof.map(([a, b]) => new THREE.Vector2(a, b)), 32); g.rotateZ(-Math.PI / 2);
+  const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({color:c, transparent:true, opacity:op, blending:THREE.AdditiveBlending, depthWrite:false, side:THREE.DoubleSide}));
+  m.userData.base = op; flame.add(m); fl.push(m); });
+const flameLight = new THREE.PointLight(0xff8a2a, 0, 1600, 1.4); flameLight.position.set(-160, 30, 0); scene.add(flameLight);
+const N = 1200, conf = new THREE.InstancedMesh(new THREE.PlaneGeometry(7, 4.5), new THREE.MeshStandardMaterial({side:THREE.DoubleSide, roughness:.5, metalness:.3}), N);
+conf.instanceMatrix.setUsage(THREE.DynamicDrawUsage); conf.frustumCulled = false; scene.add(conf);
+const P = Array.from({length:N}, () => ({life:0, p:new THREE.Vector3(), v:new THREE.Vector3(), r:new THREE.Euler(), w:new THREE.Vector3()}));
+const PAL = [0xff3d6e, 0xffd23f, 0x3ddc84, 0x3db8ff, 0xb06cff, 0xffffff, 0xff8a3d].map(c => new THREE.Color(c));
+const dummy = new THREE.Object3D();
+for (let i = 0; i < N; i++) { conf.setColorAt(i, PAL[i % PAL.length]); dummy.scale.set(0, 0, 0); dummy.updateMatrix(); conf.setMatrixAt(i, dummy.matrix); }
+let next = 0;
+function spawn(speed, spread){
+  const q = P[next]; next = (next + 1) % N;
+  q.life = 3.2; q.p.set(10, PY + (Math.random() - .5) * 20, (Math.random() - .5) * 20);
+  const s = speed * (.7 + Math.random() * .5), a = (Math.random() - .5) * spread, b = (Math.random() - .5) * spread;
+  q.v.set(-s * Math.cos(a), s * Math.sin(b) + 260, s * Math.sin(a));
+  q.r.set(Math.random() * 6, Math.random() * 6, Math.random() * 6); q.w.set((Math.random() - .5) * 18, (Math.random() - .5) * 18, (Math.random() - .5) * 18);
+}
+
+// ---------- state, interlock, UI ----------
+let xray = false, flameT = 0, coolT = 0, stream = false, burstT = 0, stockOpen = false, stockT = 0, fillOpen = false, fillT = 0;
+const st = document.getElementById('status');
+const say = (h) => st.innerHTML = h;
+const fF = document.getElementById('fFlame'), fS = document.getElementById('fStream'), fB = document.getElementById('fBurst');
+function setStream(on){ stream = on; fS.setAttribute('aria-pressed', on); }
+function startFlame(){ if (coolT > 0) { say('Cool-down: wait ' + coolT.toFixed(1) + ' s (protects the spark module).'); return; } flameT = 5; setStream(false); burstT = 0; fF.setAttribute('aria-pressed', true); say('<b>Flame</b>: spark runs the whole burn (re-lights if it blows out). Valve auto-closes at 5 s. Confetti blocked.'); }
+function stopFlame(msg){ if (flameT > 0) coolT = 3; flameT = 0; fF.setAttribute('aria-pressed', false); say(msg || 'Flame off: valve closed, spark off.'); }
+fF.onclick = () => flameT > 0 ? stopFlame() : startFlame();
+fS.onclick = () => { if (flameT > 0) { say('Interlock: confetti is blocked while the flame is on.'); return; } setStream(!stream); say(stream ? '<b>Stream</b> (trigger held): suction slots feed confetti steadily.' : 'Confetti off.'); };
+fB.onclick = () => { if (flameT > 0) { say('Interlock: confetti is blocked while the flame is on.'); return; } setStream(false); burstT = 1.5; say('<b>Burst</b> (trigger tapped): servo flap opens, the whole load leaves in 1.5 s.'); };
+function setXray(on){
+  xray = on; inner.visible = on;
+  SHELL.forEach(m => { m.transparent = on ? true : m.userData.tr; m.opacity = on ? (m === M.orange ? .35 : .12) : m.userData.op; m.depthWrite = !on; m.needsUpdate = true; });
+  document.getElementById('legend').style.display = on ? 'block' : 'none';
+  document.getElementById('bx').setAttribute('aria-pressed', on);
+}
+document.getElementById('bx').onclick = () => setXray(!xray);
+document.getElementById('bStock').onclick = (e) => { stockOpen = !stockOpen; e.currentTarget.setAttribute('aria-pressed', stockOpen); say(stockOpen ? 'Release: open both clips (the rear one has the rim hook), twist the can a quarter turn, pull 12 mm back, lift out left.' : 'Fit: notch up, push on, twist to lock. The rear clip only closes if the can is fully locked.'); };
+document.getElementById('bFill').onclick = (e) => { fillOpen = !fillOpen; e.currentTarget.setAttribute('aria-pressed', fillOpen); };
+const bc = document.getElementById('bc'), chg = document.getElementById('chg');
+bc.onclick = () => { const on = chg.hidden; chg.hidden = !on; bc.setAttribute('aria-pressed', on); };
+const br = document.getElementById('br');
+br.onclick = () => { controls.autoRotate = !controls.autoRotate; br.setAttribute('aria-pressed', controls.autoRotate); };
+controls.autoRotateSpeed = 1.2;
+const TGT = [330, -60, 0];
+const VIEWS = {q:[-380, 240, 1150], r:[330, -40, -1550], l:[330, -40, 1550], t:[330, 1550, 1], f:[-1500, 0, 0]};
+let flyFrom = null, flyTo = null, flyT = 1;
+function view(k){ flyFrom = camera.position.clone(); flyTo = new THREE.Vector3(...VIEWS[k]); flyT = 0; controls.target.set(...TGT); }
+document.querySelectorAll('[data-view]').forEach(b => b.onclick = () => view(b.dataset.view));
+controls.target.set(...TGT); camera.position.set(...VIEWS.q);
+function resize(){ const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+addEventListener('resize', resize); resize();
+
+const clock = new THREE.Clock(); let acc = 0, t = 0;
+function step(dt){
+  t += dt;
+  const ease = (k) => k * k * (3 - 2 * k);
+  stockT += Math.sign((stockOpen ? 1 : 0) - stockT) * Math.min(Math.abs((stockOpen ? 1 : 0) - stockT), dt * .7);
+  fillT += Math.sign((fillOpen ? 1 : 0) - fillT) * Math.min(Math.abs((fillOpen ? 1 : 0) - fillT), dt * 1.2);
+  const a = Math.min(1, stockT * 2.2), b = Math.min(1, Math.max(0, stockT * 3 - 1)), c = Math.max(0, stockT * 2.4 - 1.4);
+  clips.forEach(g => g.rotation.x = T(130) * ease(a));
+  canG.rotation.x = T(-90) * ease(b); canG.position.set(12 * ease(b), 0, 95 * ease(Math.min(1, c)));
+  if (coolT > 0) coolT = Math.max(0, coolT - dt);
+  fd.rotation.x = T(-62) * ease(fillT);
+  // flame
+  if (flameT > 0){ flameT -= dt; if (flameT <= 0) stopFlame('Max burn reached: valve closed at 5 s. Pull again to re-light.'); }
+  flame.visible = flameT > 0;
+  if (flame.visible){ const k = 1 + .12 * Math.sin(t * 31) + .08 * Math.sin(t * 17.3); fl.forEach((m, i) => { m.scale.set(k * (1 + .05 * i), 1 + .1 * Math.sin(t * (23 + i * 7)), 1 + .1 * Math.cos(t * (19 + i * 5))); m.material.opacity = m.userData.base * (.85 + .15 * Math.sin(t * 40 + i)); }); flameLight.intensity = 2.2e5 * (0.9 + .1 * Math.sin(t * 37)); } else flameLight.intensity = 0;
+  // confetti emit
+  if (burstT > 0){ burstT -= dt; acc += dt * 520; while (acc > 1){ spawn(5200, .5); acc--; } if (burstT <= 0) { fB.blur(); say('Burst done: reservoir empty, refill through the fill door.'); } }
+  else if (stream){ acc += dt * 120; while (acc > 1){ spawn(3800, .22); acc--; } }
+  for (let i = 0; i < N; i++){
+    const q = P[i];
+    if (q.life > 0){
+      q.life -= dt; q.v.multiplyScalar(Math.pow(.22, dt)); q.v.y -= 900 * dt;
+      q.p.addScaledVector(q.v, dt); q.r.x += q.w.x * dt; q.r.y += q.w.y * dt; q.r.z += q.w.z * dt;
+      if (q.p.y < GROUND_Y + 2) { q.p.y = GROUND_Y + 2; q.v.set(0, 0, 0); q.w.multiplyScalar(.9); }
+      dummy.position.copy(q.p); dummy.rotation.copy(q.r); const s = q.life < .4 ? q.life / .4 : 1; dummy.scale.set(s, s, s);
+    } else dummy.scale.set(0, 0, 0);
+    dummy.updateMatrix(); conf.setMatrixAt(i, dummy.matrix);
+  }
+  conf.instanceMatrix.needsUpdate = true;
+}
+renderer.setAnimationLoop(() => {
+  const dt = Math.min(clock.getDelta(), .05); step(dt);
+  if (flyT < 1){ flyT = Math.min(1, flyT + dt * 1.6); const k = flyT * flyT * (3 - 2 * flyT); camera.position.lerpVectors(flyFrom, flyTo, k); }
+  controls.update(); renderer.render(scene, camera);
+});
+const qs = new URLSearchParams(location.search);
+if (qs.has('xray')) setXray(true);
+if (qs.has('view')) camera.position.set(...VIEWS[qs.get('view')]);
+if (qs.has('nochg')) { chg.hidden = true; bc.setAttribute('aria-pressed', false); }
+if (qs.has('release')) { stockOpen = true; stockT = 1; }
+if (qs.has('fill')) { fillOpen = true; fillT = 1; }
+if (qs.has('flame')) { startFlame(); flameT = 99; }
+if (qs.has('burst')) { for (let k = 0; k < 40; k++) step(1 / 30); burstT = 1.5; for (let k = 0; k < 24; k++) step(1 / 30); }
+if (qs.has('stream')) { setStream(true); for (let k = 0; k < 45; k++) step(1 / 30); }
+window.__ready = true;
+</script>
+<script>addEventListener('error', e => { document.getElementById('err').textContent = 'Error: ' + e.message; });</script>
+</body>
+</html>
