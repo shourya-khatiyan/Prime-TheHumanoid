@@ -1,0 +1,225 @@
+load: the shoulder and grip carry the receiver; the handguard, can tube and launcher hang from it by M3 and M4 screws
+
+== printed parts ===============================================
+  P01 receiver left solids: 1  [1 to 1]
+  P01 receiver left largest side as printed: 216 mm  [-inf to 246]
+  P02 receiver right solids: 1  [1 to 1]
+  P02 receiver right largest side as printed: 216 mm  [-inf to 246]
+  P30 charging handle (dummy) solids: 1  [1 to 1]
+  P30 charging handle (dummy) largest side as printed: 16 mm  [-inf to 246]
+  P03 cover solids: 1  [1 to 1]
+  P03 cover largest side as printed: 210 mm  [-inf to 246]
+  P04 handguard lower solids: 1  [1 to 1]
+  P04 handguard lower largest side as printed: 158 mm  [-inf to 246]
+  P05 handguard upper solids: 1  [1 to 1]
+  P05 handguard upper largest side as printed: 158 mm  [-inf to 246]
+  P06 can tube front solids: 1  [1 to 1]
+  P06 can tube front largest side as printed: 83 mm  [-inf to 246]
+  P07 can tube body solids: 1  [1 to 1]
+  P07 can tube body largest side as printed: 239 mm  [-inf to 246]
+  P08 can door solids: 1  [1 to 1]
+  P08 can door largest side as printed: 229 mm  [-inf to 246]
+  P09 launcher nose solids: 1  [1 to 1]
+  P09 launcher nose largest side as printed: 89 mm  [-inf to 246]
+  P10 launcher body solids: 1  [1 to 1]
+  P10 launcher body largest side as printed: 240 mm  [-inf to 246]
+  P11 fill door solids: 1  [1 to 1]
+  P11 fill door largest side as printed: 217 mm  [-inf to 246]
+  P12 fan bay solids: 1  [1 to 1]
+  P12 fan bay largest side as printed: 120 mm  [-inf to 246]
+  P13 rear cap solids: 1  [1 to 1]
+  P13 rear cap largest side as printed: 91 mm  [-inf to 246]
+  P14 burst shutter solids: 1  [1 to 1]
+  P14 burst shutter largest side as printed: 36 mm  [-inf to 246]
+  P31 fan carrier solids: 1  [1 to 1]
+  P31 fan carrier largest side as printed: 90 mm  [-inf to 246]
+  P28 AVENUE letters left solids: 6  [6 to 6]
+  P28 AVENUE letters left largest side as printed: 97 mm  [-inf to 246]
+  P29 AVENUE letters right solids: 6  [6 to 6]
+  P29 AVENUE letters right largest side as printed: 97 mm  [-inf to 246]
+  P15 grip solids: 1  [1 to 1]
+  P15 grip largest side as printed: 146 mm  [-inf to 246]
+  P16 grip base solids: 1  [1 to 1]
+  P16 grip base largest side as printed: 70 mm  [-inf to 246]
+  P17 trigger solids: 1  [1 to 1]
+  P17 trigger largest side as printed: 69 mm  [-inf to 246]
+  P18 trigger guard solids: 1  [1 to 1]
+  P18 trigger guard largest side as printed: 61 mm  [-inf to 246]
+  P19 cam and shaft solids: 1  [1 to 1]
+  P19 cam and shaft largest side as printed: 64 mm  [-inf to 246]
+  P20 mode knob solids: 1  [1 to 1]
+  P20 mode knob largest side as printed: 25 mm  [-inf to 246]
+  P21 side lever solids: 1  [1 to 1]
+  P21 side lever largest side as printed: 92 mm  [-inf to 246]
+  P22 stock front solids: 1  [1 to 1]
+  P22 stock front largest side as printed: 177 mm  [-inf to 246]
+  P23 stock rear solids: 1  [1 to 1]
+  P23 stock rear largest side as printed: 132 mm  [-inf to 246]
+  P24 butt pad (TPU) solids: 1  [1 to 1]
+  P24 butt pad (TPU) largest side as printed: 114 mm  [-inf to 246]
+  P25 front sight solids: 1  [1 to 1]
+  P25 front sight largest side as printed: 58 mm  [-inf to 246]
+  P26 gas block solids: 1  [1 to 1]
+  P26 gas block largest side as printed: 50 mm  [-inf to 246]
+  P27 spark lead sleeve solids: 1  [1 to 1]
+  P27 spark lead sleeve largest side as printed: 159 mm  [-inf to 246]
+
+== clashes between all parts, assembled ========================
+  fit B01 gas can 220 g / B02 torch head: overlap 0.0 mm3
+  gap B01 gas can 220 g / P07 can tube body: 2.50 mm
+  gap B01 gas can 220 g / P08 can door: 4.60 mm
+  fit B02 torch head / B04 copper pipe, can to valve: overlap 0.0 mm3
+  gap B02 torch head / P06 can tube front: 5.00 mm
+  gap B02 torch head / P07 can tube body: 0.40 mm
+  gap B02 torch head / P08 can door: 10.61 mm
+  fit B03 gas valve 12 V / B04 copper pipe, can to valve: overlap 15.8 mm3
+  fit B03 gas valve 12 V / B05 copper pipe, valve to tip: overlap 0.0 mm3
+  gap B03 gas valve 12 V / S01 barrel tube 304, 25x1.5: 3.16 mm
+  gap B03 gas valve 12 V / P01 receiver left: 0.50 mm
+  gap B03 gas valve 12 V / P02 receiver right: 0.50 mm
+  gap B03 gas valve 12 V / P03 cover: 2.00 mm
+  gap B03 gas valve 12 V / P07 can tube body: 4.21 mm
+  gap B04 copper pipe, can to valve / S01 barrel tube 304, 25x1.5: 9.55 mm
+  gap B04 copper pipe, can to valve / P01 receiver left: 10.35 mm
+  gap B04 copper pipe, can to valve / P02 receiver right: 0.80 mm
+  gap B04 copper pipe, can to valve / P04 handguard lower: 0.80 mm
+  gap B04 copper pipe, can to valve / P06 can tube front: 1.40 mm
+  gap B04 copper pipe, can to valve / P07 can tube body: 1.40 mm
+  gap B04 copper pipe, can to valve / P08 can door: 14.97 mm
+  gap B04 copper pipe, can to valve / P26 gas block: 21.07 mm
+  gap B04 copper pipe, can to valve / P27 spark lead sleeve: 10.86 mm
+  gap B05 copper pipe, valve to tip / S01 barrel tube 304, 25x1.5: 1.40 mm
+  gap B05 copper pipe, valve to tip / S02 brake and collar: 6.40 mm
+  gap B05 copper pipe, valve to tip / P01 receiver left: 1.20 mm
+  gap B05 copper pipe, valve to tip / P02 receiver right: 1.20 mm
+  gap B05 copper pipe, valve to tip / P04 handguard lower: 1.20 mm
+  gap B05 copper pipe, valve to tip / P05 handguard upper: 11.10 mm
+  gap B05 copper pipe, valve to tip / P25 front sight: 11.05 mm
+  gap B05 copper pipe, valve to tip / P26 gas block: 11.05 mm
+  gap B05 copper pipe, valve to tip / P27 spark lead sleeve: 14.90 mm
+  gap B06 fan core / P12 fan bay: 4.46 mm
+  gap B06 fan core / P31 fan carrier: 0.00 mm
+  gap B07 battery 2S / P15 grip: 0.88 mm
+  gap B07 battery 2S / P16 grip base: 14.30 mm
+  gap B07 battery 2S / P17 trigger: 35.32 mm
+  gap B07 battery 2S / P22 stock front: 11.61 mm
+  gap B08 spark module / P04 handguard lower: 2.90 mm
+  gap B09 boards upper / P01 receiver left: 3.00 mm
+  gap B09 boards upper / P02 receiver right: 3.00 mm
+  gap B09 boards upper / P03 cover: 15.00 mm
+  gap B10 boards lower / P01 receiver left: 3.00 mm
+  gap B10 boards lower / P02 receiver right: 3.00 mm
+  gap B11 trigger switch / P01 receiver left: 10.85 mm
+  gap B11 trigger switch / P02 receiver right: 10.85 mm
+  gap B12 mode switches / P01 receiver left: 3.40 mm
+  gap B12 mode switches / P19 cam and shaft: 1.60 mm
+  gap B12 mode switches / P22 stock front: 1.00 mm
+  gap B13 servo SG90 / P12 fan bay: 1.60 mm
+  gap B13 servo SG90 / P14 burst shutter: 0.10 mm
+  gap B13 servo SG90 / P31 fan carrier: 0.40 mm
+  gap B14 power switch / P01 receiver left: 0.30 mm
+  gap S01 barrel tube 304, 25x1.5 / P01 receiver left: 0.20 mm
+  gap S01 barrel tube 304, 25x1.5 / P02 receiver right: 0.20 mm
+  gap S01 barrel tube 304, 25x1.5 / P04 handguard lower: 0.20 mm
+  gap S01 barrel tube 304, 25x1.5 / P05 handguard upper: 0.20 mm
+  gap S01 barrel tube 304, 25x1.5 / P25 front sight: 0.15 mm
+  gap S01 barrel tube 304, 25x1.5 / P26 gas block: 0.15 mm
+
+== screws pass their holes =====================================
+  M3 halves 394: 0.0 mm3  [-inf to 0.5]
+  M3 halves 478: 0.0 mm3  [-inf to 0.5]
+  M3 halves 556: 0.0 mm3  [-inf to 0.5]
+  M4 barrel: 0.0 mm3  [-inf to 0.5]
+  M4 stock 12: 0.0 mm3  [-inf to 0.5]
+  M4 stock 24: 0.0 mm3  [-inf to 0.5]
+  M3 cover 409 P01: 0.0 mm3  [-inf to 0.5]
+  M3 cover 569 P01: 0.0 mm3  [-inf to 0.5]
+  M3 grip 560 P01: 0.0 mm3  [-inf to 0.5]
+  M3 grip 591 P01: 0.0 mm3  [-inf to 0.5]
+  M3 handguard rear 3 P01: 0.0 mm3  [-inf to 0.5]
+  M3 handguard rear -31 P01: 0.0 mm3  [-inf to 0.5]
+  M3 handguard side 246 P01: 0.0 mm3  [-inf to 0.5]
+  M3 handguard side 366 P01: 0.0 mm3  [-inf to 0.5]
+  M3 guard rear P01: 0.0 mm3  [-inf to 0.5]
+  M3 cover 409 P02: 0.0 mm3  [-inf to 0.5]
+  M3 cover 569 P02: 0.0 mm3  [-inf to 0.5]
+  M3 grip 560 P02: 0.0 mm3  [-inf to 0.5]
+  M3 grip 591 P02: 0.0 mm3  [-inf to 0.5]
+  M3 handguard rear 3 P02: 0.0 mm3  [-inf to 0.5]
+  M3 handguard rear -31 P02: 0.0 mm3  [-inf to 0.5]
+  M3 handguard side 246 P02: 0.0 mm3  [-inf to 0.5]
+  M3 handguard side 366 P02: 0.0 mm3  [-inf to 0.5]
+  M3 guard rear P02: 0.0 mm3  [-inf to 0.5]
+  M4 launcher front: 0.0 mm3  [-inf to 0.5]
+  M4 launcher rear 506: 0.0 mm3  [-inf to 0.5]
+  M4 launcher rear 520: 0.0 mm3  [-inf to 0.5]
+  M4 can tube front: 0.0 mm3  [-inf to 0.5]
+  M4 can tube rear: 0.0 mm3  [-inf to 0.5]
+  M3 guard front: 0.0 mm3  [-inf to 0.5]
+  M3 can front 110: 0.0 mm3  [-inf to 0.5]
+  M3 can front 180: 0.0 mm3  [-inf to 0.5]
+  M3 can front 250: 0.0 mm3  [-inf to 0.5]
+  M3 launcher joint 254 -6: 0.0 mm3  [-inf to 0.5]
+  M3 launcher joint 485 -6: 0.0 mm3  [-inf to 0.5]
+  M3 launcher joint 254 186: 0.0 mm3  [-inf to 0.5]
+  M3 launcher joint 485 186: 0.0 mm3  [-inf to 0.5]
+  M3 rear cap 30: 0.0 mm3  [-inf to 0.5]
+  M3 rear cap 150: 0.0 mm3  [-inf to 0.5]
+  M3 rear cap 270: 0.0 mm3  [-inf to 0.5]
+  M3 grip base -24: 0.0 mm3  [-inf to 0.5]
+  M3 grip base 34.5: 0.0 mm3  [-inf to 0.5]
+  M3 stock joint 0.5: 0.0 mm3  [-inf to 0.5]
+  M3 stock joint -66.5: 0.0 mm3  [-inf to 0.5]
+  M3 butt pad -10: 0.0 mm3  [-inf to 0.5]
+  M3 butt pad -85: 0.0 mm3  [-inf to 0.5]
+
+== support needed when printing (information) ==================
+  P01 receiver left: 2312 mm2 of steep faces
+  P02 receiver right: 2835 mm2 of steep faces
+  P30 charging handle (dummy): 0 mm2 of steep faces
+  P03 cover: 1132 mm2 of steep faces
+  P04 handguard lower: 1572 mm2 of steep faces
+  P05 handguard upper: 1619 mm2 of steep faces
+  P06 can tube front: 1683 mm2 of steep faces
+  P07 can tube body: 5958 mm2 of steep faces
+  P08 can door: 1974 mm2 of steep faces
+  P09 launcher nose: 1728 mm2 of steep faces
+  P10 launcher body: 950 mm2 of steep faces
+  P11 fill door: 129 mm2 of steep faces
+  P12 fan bay: 6164 mm2 of steep faces
+  P13 rear cap: 1170 mm2 of steep faces
+  P14 burst shutter: 0 mm2 of steep faces
+  P31 fan carrier: 3000 mm2 of steep faces
+  P15 grip: 1095 mm2 of steep faces
+  P16 grip base: 42 mm2 of steep faces
+  P17 trigger: 222 mm2 of steep faces
+  P18 trigger guard: 498 mm2 of steep faces
+  P19 cam and shaft: 189 mm2 of steep faces
+  P20 mode knob: 31 mm2 of steep faces
+  P21 side lever: 639 mm2 of steep faces
+  P22 stock front: 6227 mm2 of steep faces
+  P23 stock rear: 2598 mm2 of steep faces
+  P24 butt pad (TPU): 179 mm2 of steep faces
+  P25 front sight: 731 mm2 of steep faces
+  P26 gas block: 389 mm2 of steep faces
+  P27 spark lead sleeve: 0 mm2 of steep faces
+
+== moving parts ================================================
+  can door swing 0 to 110 deg: 0 mm3  [-inf to 1]  (clear)
+  can pull back 12, then out to the left: 0 mm3  [-inf to 1]  (clear)
+  fill door swing 0 to 110 deg: 0 mm3  [-inf to 1]  (clear)
+  trigger pull 8 deg: 0 mm3  [-inf to 1]  (clear)
+  mode cam to CONFETTI and FLAME: 0 mm3  [-inf to 1]  (clear)
+  battery out of the grip base: 0 mm3  [-inf to 1]  (clear)
+  fan carrier, fan, servo out of the rear: 0 mm3  [-inf to 1]  (clear)
+  burst shutter 0 to 75 deg: 0 mm3  [-inf to 1]  (clear)
+  SAFE: cam stops the trigger (overlap if forced): 99 mm3  [1 to inf]
+  CONFETTI and FLAME: trigger free: 0.0 mm3  [-inf to 0.5]
+
+== confetti, air, weight =======================================
+  confetti tank: 0.797 L  [0.740 to inf]
+  fan intake slots: 2912 mm2  [1810 to inf]  (side slots plus rear cap slots)
+  room for a larger can: 2.60 mm  [2.00 to inf]  (per side, 69 mm can)
+  weight about 3.3 kg with a full can and screws (estimate, 15% infill); balance x 425, y -13
+
+PROBLEMS: none
