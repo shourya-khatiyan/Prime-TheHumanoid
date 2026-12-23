@@ -111,7 +111,7 @@ Feedback only reacts _after_ an error appears. If we already know a force exists
 τ_gravity(q) ≈ 3.26 N·m · sin(q)      (q measured from hanging straight down; v0 arm, no hand)
 ```
 
-The value 3.26 N·m is from the CAD calculation (`arm/cad/calc.txt`). We add this torque to the command ourselves, so the PD part only has to handle the _remaining_ error. This is why the RT core sends a "torque feed-forward" with every command.
+The value 3.26 N·m is from the CAD calculation (`arm/arm rev2/cad/calc.txt`). We add this torque to the command ourselves, so the PD part only has to handle the _remaining_ error. This is why the RT core sends a "torque feed-forward" with every command.
 
 ---
 

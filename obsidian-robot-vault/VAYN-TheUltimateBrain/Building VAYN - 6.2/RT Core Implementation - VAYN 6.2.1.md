@@ -499,7 +499,7 @@ The sampled-data passivity bound b > K·T/2 + |B| [S19][S20] is used with T = th
 | SS1 | Ruckig to v = 0 within the deceleration limit, then request IDLE (only on the rig) | Cat 1 |
 | RETRACT | Ruckig to a configured safe pose, then HOLD | SS2 |
 
-- **Gravity feed-forward for the v0 arm:** τ_g(q) = m·g·r·sin(q) with m·g·r = 3.26 N·m (arm horizontal, `arm/cad/calc.txt`). The elbow angle is ignored until the elbow is added. It is converted to motor τ_ff through §10.3.
+- **Gravity feed-forward for the v0 arm:** τ_g(q) = m·g·r·sin(q) with m·g·r = 3.26 N·m (arm horizontal, `arm/arm rev2/cad/calc.txt`). The elbow angle is ignored until the elbow is added. It is converted to motor τ_ff through §10.3.
 
 ---
 
@@ -683,7 +683,7 @@ You decide what to buy; availability in India must be checked.
 | Clone firmware behaves differently from official 0.5.1 | wrong scaling, watchdog or state behaviour | verify every message on the bench (§5) before closed loop |
 | A drive fault drops the arm | damage or injury | guarded, tethered rig only; brake decision G-9 |
 | Unmeasured Kt, η, J | poor gravity compensation and tuning | characterization in P1.8 before raising gains |
-| Encoder mounting runout above 0.5 mm | noisy commutation | CAD budget 0.22 mm RSS (`shoulder/cad/calc.txt` §9); GUI encoder-noise check (< 3 counts) |
+| Encoder mounting runout above 0.5 mm | noisy commutation | CAD budget 0.22 mm RSS (`shoulder/shoulder rev1.4/cad/calc.txt` §9); GUI encoder-noise check (< 3 counts) |
 
 ---
 

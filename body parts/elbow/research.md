@@ -1,6 +1,6 @@
 # Elbow: research and decision record
 
-Status: Rev 2 = direct-drive EaglePower LA8308 KV90, built into the twin-plate arm. The elbow no longer has its own CAD: geometry, checks and assembly are in [`../arm/parts.md`](../arm/parts.md), [`../arm/arm_bom.md`](../arm/arm_bom.md) and `../arm/cad/` (numbers below are from `../arm/cad/calc.txt` and `gen.log`). Rev 1 (T-Motor MN5008 + printed 20:1 cycloid) is in git history.
+Status: Rev 2 = direct-drive EaglePower LA8308 KV90, built into the twin-plate arm. The elbow no longer has its own CAD: geometry, checks and assembly are in [`../arm/parts.md`](../arm/arm%20rev2/parts.md), [`../arm/arm_bom.md`](../arm/arm%20rev2/arm_bom.md) and `../arm/cad/` (numbers below are from `../arm/cad/calc.txt` and `gen.log`). Rev 1 (T-Motor MN5008 + printed 20:1 cycloid) is in git history.
 
 ## 1. Decision
 
@@ -40,7 +40,7 @@ Upgrade path: gripper and hand loads (S1 2.5 N·m static = 27 A) need gearing. T
 
 - Copper loss P = 1.5 · I² · R (R rises 0.393 %/K). Km = 0.258 N·m/√W cold.
 - The LA8308 thermal resistance in still air is not published. Calc uses 2 / 3 / 4 K/W and a lumped capacity of about 194 J/K (thermal time constant 6–13 min).
-- Measure with the bench GUI thermal-hold job (`odrive/backend/app/jobs/thermal.py`): lock the joint, hold 8 A for 30 min with the NTC on the stator; it fits the time constant and the final temperature. R_th = final rise / copper loss. Then update `R_TH` in `arm/cad/calc.py`.
+- Measure with the bench GUI thermal-hold job (`odrive/backend/app/jobs/thermal.py`): lock the joint, hold 8 A for 30 min with the NTC on the stator; it fits the time constant and the final temperature. R_th = final rise / copper loss. Then update `R_TH` in `arm/arm rev2/cad/calc.py`.
 - With the dummy hand: holding rises 13–27 K; continuous moving reaches the 70 °C NTC limit after about 45 min (R_th 3); a proof-level burst after about 4 min.
 
 ## 5. Falls and stops
@@ -57,6 +57,6 @@ Upgrade path: gripper and hand loads (S1 2.5 N·m static = 27 A) need gearing. T
 
 ## 7. Rev 1 lesson: why the cycloid elbow jammed
 
-The full fit check is [`../elbow v0/fit-failure.md`](../elbow%20v0/fit-failure.md). Short version: the strength calc is fine for ideal parts. The fits are not. Ring-pin grooves, output-pin holes and the Ø3 dowel holes are all drawn at the pin’s nominal diameter. An ISO 8734 m6 pin is already larger than that (Ø5 is 5.004–5.012, Ø3 is 3.002–3.008), the grooves are open so the slicer cannot enlarge them, and the disc only had 0.07–0.10 mm of running play. The pins sat tight in the housing and in the holes, the discs had to be hammered in, and the joint would not turn. The housing bore (0.55 mm radial gap) was not the lock.
+The full fit check is [`../elbow v0/fit-failure.md`](elbow%20v0/fit-failure.md). Short version: the strength calc is fine for ideal parts. The fits are not. Ring-pin grooves, output-pin holes and the Ø3 dowel holes are all drawn at the pin’s nominal diameter. An ISO 8734 m6 pin is already larger than that (Ø5 is 5.004–5.012, Ø3 is 3.002–3.008), the grooves are open so the slicer cannot enlarge them, and the disc only had 0.07–0.10 mm of running play. The pins sat tight in the housing and in the holes, the discs had to be hammered in, and the joint would not turn. The housing bore (0.55 mm radial gap) was not the lock.
 
 Rev 2 rules, for any later printed gearbox: every printed fit has a named clearance, the value comes from a coupon printed in the real material, a hole is larger than the pin’s maximum, and nothing is hammered. A hammered cycloid is scrap.
