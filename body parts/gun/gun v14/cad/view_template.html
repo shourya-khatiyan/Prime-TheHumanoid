@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Party blaster: CAD v14.1</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#4b5058;color:#f3f3f1;font:15px/1.45 system-ui,"Segoe UI",sans-serif;overflow:hidden}
+canvas{position:fixed;inset:0;width:100%;height:100%}
+.panel{position:fixed;left:16px;top:16px;max-width:290px;background:#1b1d21e6;border-radius:10px;padding:14px 16px}
+h1{font-size:18px;margin:0 0 4px}p{margin:0 0 10px;color:#c9ccd1}
+.bar{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);display:flex;flex-wrap:wrap;gap:8px;justify-content:center;width:min(94vw,820px)}
+button{background:#1b1d21;color:#f3f3f1;border:1px solid #6c727c;border-radius:8px;padding:9px 13px;font:inherit;cursor:pointer}
+button[aria-pressed=true]{background:#7b3fe4;border-color:#7b3fe4}button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+label{display:block;margin-top:6px}input{width:100%;accent-color:#9b6bff}#name{min-height:1.5em;color:#fff}
+@media(max-width:640px){.panel{right:16px;max-width:none;padding:10px 12px}p.long{display:none}}
+</style></head><body><canvas id="c"></canvas>
+<div class="panel"><h1>Party blaster CAD v14.1</h1><p class="long">First CAD draft, with assumed sizes for the bought parts. Click a part to see its name.</p><div id="name" aria-live="polite"></div>
+<label>Take apart <input id="ex" type="range" min="0" max="1" step="0.01" value="0"></label></div>
+<div class="bar"><button data-v="l">Left</button><button data-v="r">Right</button><button data-v="q">3/4</button><button data-v="t">Top</button>
+<button id="x" aria-pressed="false">See inside</button><button id="can" aria-pressed="false">Can door</button><button id="top" aria-pressed="false">Confetti door</button><button id="cut" aria-pressed="false">Cut in half</button></div>
+<div id="err" hidden></div>
+<script>addEventListener('error',e=>{document.getElementById('err').textContent='Error: '+e.message})</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';import {OrbitControls} from 'three/addons/controls/OrbitControls.js';import {toCreasedNormals} from 'three/addons/utils/BufferGeometryUtils.js';
+/*DATA*/
+const dec=(s,T)=>new T(Uint8Array.from(atob(s),c=>c.charCodeAt(0)).buffer);
+const R=new THREE.WebGLRenderer({canvas:document.getElementById('c'),antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,2));R.localClippingEnabled=true;
+const S=new THREE.Scene();S.background=new THREE.Color(0x4b5058);const C=new THREE.PerspectiveCamera(32,1,10,9000);const O=new OrbitControls(C,R.domElement);
+S.add(new THREE.HemisphereLight(0xffffff,0x555a66,1.6));for(const [x,y,z,i] of [[-600,900,1200,2.2],[900,500,-1200,1.8],[0,-900,300,.7]]){const l=new THREE.DirectionalLight(0xffffff,i);l.position.set(x,y,z);S.add(l)}
+const plane=new THREE.Plane(new THREE.Vector3(0,0,-1),0);const M={};
+for(const d of DATA){let g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(dec(d.v,Float32Array),3));g.setIndex(new THREE.BufferAttribute(dec(d.t,Uint32Array),1));g=toCreasedNormals(g,.6);
+ const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:d.c,roughness:.55,metalness:d.m==='steel'?.6:.05,side:THREE.DoubleSide}));m.userData=d;m.matrixAutoUpdate=false;S.add(m);M[d.k]=m}
+const st={ex:0,x:false,can:false,top:false,cut:false};
+const about=(y,z,a)=>new THREE.Matrix4().makeTranslation(0,y,z).multiply(new THREE.Matrix4().makeRotationX(a)).multiply(new THREE.Matrix4().makeTranslation(0,-y,-z));
+function apply(){for(const k in M){const m=M[k],e=m.userData.e;const t=new THREE.Matrix4().makeTranslation(...e.map(v=>v*st.ex));
+ if(k==='P08'&&st.can)t.multiply(about(...HINGE.can,110*Math.PI/180));if(k==='P11'&&st.top)t.multiply(about(...HINGE.top,-110*Math.PI/180));if(k==='B01'&&st.can)t.multiply(new THREE.Matrix4().makeTranslation(12,0,75));
+ m.matrix.copy(t);const p=k[0]==='P';m.material.transparent=st.x&&p;m.material.opacity=st.x&&p?.16:1;m.material.depthWrite=!(st.x&&p);m.material.clippingPlanes=st.cut?[plane]:[];m.material.needsUpdate=true}}
+const V={l:[430,-10,1650],r:[430,-10,-1650],q:[-330,300,1250],t:[430,1650,1]};const go=k=>{O.target.set(430,-10,0);C.position.set(...V[k]);O.update()};
+document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>go(b.dataset.v));
+for(const id of ['x','can','top','cut'])document.getElementById(id).onclick=e=>{st[id]=!st[id];e.currentTarget.setAttribute('aria-pressed',st[id]);apply()};
+document.getElementById('ex').oninput=e=>{st.ex=+e.target.value;apply()};
+const rc=new THREE.Raycaster();R.domElement.addEventListener('click',e=>{rc.setFromCamera(new THREE.Vector2(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2),C);const h=rc.intersectObjects(Object.values(M))[0];document.getElementById('name').textContent=h?h.object.userData.n.slice(4):''});
+function rs(){R.setSize(innerWidth,innerHeight,false);C.aspect=innerWidth/innerHeight;C.updateProjectionMatrix()}addEventListener('resize',rs);rs();
+const q=new URLSearchParams(location.search);for(const id of ['x','can','top','cut'])if(q.has(id))document.getElementById(id).click();if(q.has('ex')){st.ex=+q.get('ex');document.getElementById('ex').value=st.ex}apply();go(q.get('view')||'q');
+R.setAnimationLoop(()=>{O.update();R.render(S,C)});
+</script></body></html>
