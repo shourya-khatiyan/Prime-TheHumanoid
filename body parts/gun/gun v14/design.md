@@ -10,7 +10,7 @@ Replaces `gun v4`. White and black AK-profile party gun: confetti launcher on to
 - `fit_sample_stl.zip`: small first print (door latch, hinge, launcher joint).
 - `view.html`: the CAD in a browser, made by `make_view.py`.
 
-Rebuild after changing a size: `D:/VAYN-CAD-env/venv/Scripts/python.exe gen_gun.py --export`. Nothing is exported while a check fails.
+Rebuild after changing a size: `D:/VAYN-CAD-env/venv/Scripts/python.exe gen_gun.py --export` on Windows, `<repo root>/.venv/bin/python gen_gun.py --export` on a Mac (set up with `body parts/cad-tools/setup_mac.sh`). Nothing is exported while a check fails.
 
 ## Measure these, then update the top of `parts.py`
 1. Gas valve: length, width, height, port height, thread (must be BSP). Assumed 43 x 42 x 76.
