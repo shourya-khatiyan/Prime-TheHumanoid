@@ -1,0 +1,22 @@
+# Hindcast observation: shoulder rev 1.6 PLA print on the Bambu P2S, built 2026-12-19.
+tag: shoulder-rev1.6-pla
+design: body parts/sim/hindcast/shoulder-rev1.6-pla.json
+process: fdm:p2s:pla
+joints:
+  planet pin in rear carrier (R7): hammer
+  carrier front half on pins (H7): hammer
+  cartridge spigot in housing: hammer
+  cartridge dowel d4 in 4.0 slot: hammer
+  plate plug in housing: hammer
+  ring-2 radial dowel d3: hammer
+  61813 OD in cartridge bore: hand
+  61813 bore on carrier-2 hubs: hand
+  HK0810 cup in planet bore: hand
+  ring-1 in housing: hand
+# left out, ambiguous in the report: "ring-2 in cartridge" and "ring-1 dowel d3 in 3.0 slot"
+gears:
+  stage 1: tight
+  stage 2: tight
+build_hours: 5
+people: 3
+notes: "2026-12-19 user report; the ring-2-or-dowel hammer is attributed to the dowel"

@@ -54,7 +54,7 @@ def mesh(z1, z2, m, internal=False, ds1=0.0, ds2=0.0, a_built=None, ring_shrink=
     c = c0 - approach - 2 * flank  # tip grows by flank, the facing root grows by flank
     return dict(a_theory=a0, a=a, approach=approach, j0=j0, j=j, c0=c0, c=c,
                 da1=g1["da"], df1=g1["df"], da2=g2["da"], df2=g2["df"],
-                eps=gears.contact_ratio(z1, z2, m, internal=internal), lock=(j <= 0 or c <= 0))
+                eps=gears.contact_ratio(z1, z2, m, internal=internal), lock=(j <= 0) | (c <= 0))
 
 
 def iso1328_fr(m, d, grade=8):

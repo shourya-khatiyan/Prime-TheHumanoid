@@ -33,7 +33,7 @@ import zipfile
 import cadquery as cq
 import numpy as np
 
-sys.path.insert(0, r"F:/Projects/Prime-TheHumanoid/body parts/cad-tools")
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "cad-tools"))
 from cadkit import drawing as dr  # noqa: E402
 from cadkit import features, gearcheck, gears, stepio  # noqa: E402
 
@@ -624,42 +624,6 @@ def slug(name):
     return "_".join(w for w in s.split("_") if w)
 
 
-CONTACT = 0.02  # mm: fits are modelled line to line, so a mating face touches its partner
-
-
-def mating_cylinders(shape, others):
-    """Cylindrical faces of shape that mate another solid: [(diameter, [partner names])].
-
-    A fit, a pin seat, a bearing seat or a tapped hole is always two cylinders of the same diameter on the same
-    axis whose lengths overlap. Matching them analytically (features.cylinders) is exact for these models,
-    which draw every fit line to line. Each such face must carry a tolerance on the sheet.
-    Flush outer faces of neighbouring parts share a diameter and an axis too, so the two lengths must overlap.
-    """
-    def cyls(sh):
-        out = []
-        for c in features.cylinders(sh, min_span_deg=20):
-            p, u = np.array(c["centre"]), np.array(c["dir"])
-            out.append((round(c["d"], 2), p, u / np.linalg.norm(u), [np.array(e) for e in c["ends"]]))
-        return out
-
-    mine = cyls(shape)
-    out = {}
-    for name, o in others:
-        for d2, p2, u2, e2 in cyls(o):
-            for d, p, u, e1 in mine:
-                if abs(d - d2) > CONTACT or abs(abs(float(u @ u2)) - 1) > 1e-4:
-                    continue
-                w = p2 - p
-                if np.linalg.norm(w - u * float(w @ u)) > CONTACT:  # axes must coincide
-                    continue
-                a0, a1 = sorted(float((e - p) @ u) for e in e1)
-                b0, b1 = sorted(float((e - p) @ u) for e in e2)
-                if min(a1, b1) - max(a0, b0) <= CONTACT:  # lengths must overlap, not just touch end to end
-                    continue
-                out.setdefault(d, set()).add(name)
-    return sorted((d, sorted(n)) for d, n in out.items())
-
-
 def load(cache):
     """Milled solids from actuator.step: {base no: [(model name, shape)]}, cached as BREP files."""
     found = {p[0]: [] for p in PARTS}
@@ -690,7 +654,7 @@ def load(cache):
         mates = {}
         for no, *_ in PARTS:
             tok, shape = sorted(found[no])[0]
-            mates[no] = mating_cylinders(shape, [(p.name, p.shape) for p in parts if p.name.split()[0] != tok])
+            mates[no] = features.mating_cylinders(shape, [(p.name, p.shape) for p in parts if p.name.split()[0] != tok])
         print(f"contact faces found in {time.time() - t1:.0f} s", flush=True)
         if cache:
             with open(mates_file, "w", encoding="utf-8") as fh:

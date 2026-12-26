@@ -1,0 +1,8 @@
+# Hindcast observation: shoulder rev 1.4 print. Same tooth geometry and 0.05 mm backlash as rev 1.6.
+tag: shoulder-rev1.4-print
+design: body parts/sim/hindcast/shoulder-rev1.6-pla.json
+process: fdm:other:petg-cf
+gears:
+  stage 1: free
+  stage 2: free
+notes: "PETG-CF gears, PLA housing, other printer; joint data not recorded"

@@ -1,0 +1,82 @@
+{
+  "gears": {
+    "p_bind@fdm:other:petg-cf": [
+      {
+        "predicted": 1.0,
+        "measured": 0.0,
+        "build": "shoulder-rev1.4-print"
+      },
+      {
+        "predicted": 1.0,
+        "measured": 0.0,
+        "build": "shoulder-rev1.4-print"
+      }
+    ],
+    "p_bind@fdm:p2s:pla": [
+      {
+        "predicted": 1.0,
+        "measured": 1.0,
+        "build": "shoulder-rev1.6-pla"
+      },
+      {
+        "predicted": 1.0,
+        "measured": 1.0,
+        "build": "shoulder-rev1.6-pla"
+      }
+    ]
+  },
+  "joints": {
+    "feel_rank@fdm:p2s:pla": [
+      {
+        "predicted": 2,
+        "measured": 2,
+        "build": "shoulder-rev1.6-pla"
+      },
+      {
+        "predicted": 2,
+        "measured": 2,
+        "build": "shoulder-rev1.6-pla"
+      },
+      {
+        "predicted": 0,
+        "measured": 2,
+        "build": "shoulder-rev1.6-pla"
+      },
+      {
+        "predicted": 1,
+        "measured": 2,
+        "build": "shoulder-rev1.6-pla"
+      },
+      {
+        "predicted": 0,
+        "measured": 2,
+        "build": "shoulder-rev1.6-pla"
+      },
+      {
+        "predicted": 2,
+        "measured": 2,
+        "build": "shoulder-rev1.6-pla"
+      },
+      {
+        "predicted": 0,
+        "measured": 0,
+        "build": "shoulder-rev1.6-pla"
+      },
+      {
+        "predicted": 1,
+        "measured": 0,
+        "build": "shoulder-rev1.6-pla"
+      },
+      {
+        "predicted": 2,
+        "measured": 0,
+        "build": "shoulder-rev1.6-pla"
+      },
+      {
+        "predicted": 2,
+        "measured": 0,
+        "build": "shoulder-rev1.6-pla"
+      }
+    ]
+  }
+}
