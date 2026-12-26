@@ -6,7 +6,7 @@ Paths are relative to `body parts/gun/gun v14/` unless they start with `body par
 
 ## 1. Where it stands
 
-- Concept, audit and first CAD draft of v14.1 are done and merged to `master` (PR #2, merge commit `711e80b`).
+- Concept, audit and first CAD draft of v14.1 are done and merged to `main` (PR #2, merge commit `711e80b`). The default branch was renamed from `master` to `main` on 2026-12-26.
 - The last check report (`cad/checks.txt`) says `PROBLEMS: none`.
 - **The bought parts are drawn at assumed sizes. Nothing has been bought and measured, printed or fired, as far as the last chat knew.**
 - Work is waiting on the user: print the fit sample and measure the real parts (section 4).
@@ -20,7 +20,7 @@ Paths are relative to `body parts/gun/gun v14/` unless they start with `body par
 - Both refills (can and confetti) must be easy.
 - Do not change the shape just for looks. They dislike boxy, bulky or slanted barrels.
 - Audits should be detailed. Say plainly when an earlier claim was wrong.
-- Ask before each commit, push, PR or merge. The approval for PR #2 covered PR #2 only. Never work directly on `master`.
+- Ask before each commit, push, PR or merge. Each approval covers only the delivery it was given for. Never work directly on `main`.
 
 ## 3. The agreed design
 
@@ -62,7 +62,7 @@ No firmware exists yet.
 
 ## 5. Next tasks, in order
 
-1. Create or switch to a work branch from the latest `master`. `origin/party-blaster` still exists, but is one merge commit behind.
+1. Create or switch to a work branch from the latest `main`. Do not reuse `origin/party-blaster`; it is merged and out of date.
 2. Put the measured sizes at the top of `cad/parts.py`, under "bought parts, ASSUMED sizes".
 3. Rebuild with `gen_gun.py --export` and fix whatever the checks report.
 4. Draw the missing pieces listed in `design.md`, "Not in the CAD yet": brackets, torch head clamp, trigger spring, switch clicks and FLAME press-lock, outlet petals, fan mesh, door switch, brass jet and flame holder, noise kit, wire clips.
@@ -76,7 +76,7 @@ No firmware exists yet.
 
 - **Mac:** use `<repo root>/.venv/bin/python`. If `.venv` is missing, run `sh "body parts/cad-tools/setup_mac.sh"`. Tested 2026-12-26: `PROBLEMS: none`, about 20 s to check and 45 s to export. Only two informational overhang areas (P22, P23) differ slightly from the Windows report.
 - **Windows:** use `D:/VAYN-CAD-env/venv/Scripts/python.exe`.
-- **Headless simulator:** `simbench` is on the unmerged branch `shoulder-rev1.7-metal` (`body parts/cad-tools/cli/sim.py`, guide in `body parts/sim/README.md`). It runs on the Mac. It models geared actuators: joint fits, gears, assembly effort, motor duty and heat. It has no model for gas, flame, airflow or confetti, so the gun's checks are the ones in `gen_gun.py`.
+- **Headless simulator:** `simbench`, `body parts/cad-tools/cli/sim.py`, guide in `body parts/sim/README.md`. It runs on the Mac. It models geared actuators: joint fits, gears, assembly effort, motor duty and heat. It has no model for gas, flame, airflow or confetti, so the gun's checks are the ones in `gen_gun.py`.
 - `cad/parts.py` is the model. Do not edit the STEP, 3MF or STL files by hand.
 
 ## 7. Results so far

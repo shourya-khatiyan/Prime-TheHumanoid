@@ -21,7 +21,7 @@ Their rules, which override every default:
   - cite sources;
   - end each reply with `Confidence: X/100`;
   - add a "What to check" list;
-  - no commits without asking. The branch is `main`; the default branch is `master`.
+  - no commits without asking. The default branch is `main`.
 
 ## 2. The user's report, in their words (lightly cleaned)
 
