@@ -10,7 +10,7 @@
 > The questions in §10 have been answered. See [VAYN-6.2.1](../VAYN - 6.2.1.md) and the [RT Core implementation spec](RT Core Implementation - VAYN 6.2.1.md).
 
 ### 1.1 The actuator is a 30:1 design (30 N·m continuous / 50 N·m proof targets)
-Earlier docs used an 80:1 / 80+ N·m assumption, and then a 20:1 analysis. The built shoulder (`Prime-TheHumanoid/body parts/shoulder`) uses a **30:1 two-stage planetary**: stage 1 is 6:1 (18/36/90 teeth), stage 2 is 5:1 (18/27/72 teeth). That gives:
+Earlier docs used an 80:1 / 80+ N·m assumption, and then a 20:1 analysis. The built shoulder (`Prime-TheHumanoid/body parts/shoulder/shoulder rev1.4`) uses a **30:1 two-stage planetary**: stage 1 is 6:1 (18/36/90 teeth), stage 2 is 5:1 (18/27/72 teeth). That gives:
 
 \[ K_t \approx \frac{8.27}{90}=0.0919\ Nm/A \] (ODrive convention; 90 KV is the seller's value, not measured)
 `Ideal output per amp:`
@@ -19,7 +19,7 @@ Earlier docs used an 80:1 / 80+ N·m assumption, and then a 20:1 analysis. The b
 \[ \boxed{\approx2.40\ Nm/A} \]
 
 So this actuator is documented as:
-> **30:1 reduction; 30 N·m continuous (about 12.1 A in** **`shoulder/cad/calc.txt`****) and 50 N·m proof targets. Theoretical; continuous torque must be proven by the thermal test.**
+> **30:1 reduction; 30 N·m continuous (about 12.1 A in** **`shoulder/shoulder rev1.4/cad/calc.txt`****) and 50 N·m proof targets. Theoretical; continuous torque must be proven by the thermal test.**
 
 ---
 
@@ -80,7 +80,7 @@ ODrive
 ```
 
 That is too loose.
-The v0 arm is 1.414 kg, and the shoulder gravity torque is about 3.26 N·m with the arm horizontal; it rises to about 9.2 N·m with the planned "stage 2" wrist, gripper and 0.5 kg payload (`arm/cad/calc.txt`, `arm/research.md`). Loss of drive can cause the arm to fall. On ODESC3.6, a watchdog timeout or any drive fault disarms the motor. The new analysis therefore makes the **safe state** an architectural decision that has to happen before unrestricted arm testing. Pasted text
+The v0 arm is 1.414 kg, and the shoulder gravity torque is about 3.26 N·m with the arm horizontal; it rises to about 9.2 N·m with the planned "stage 2" wrist, gripper and 0.5 kg payload (`arm/arm rev2/cad/calc.txt`, `arm/arm rev2/research.md`). Loss of drive can cause the arm to fall. On ODESC3.6, a watchdog timeout or any drive fault disarms the motor. The new analysis therefore makes the **safe state** an architectural decision that has to happen before unrestricted arm testing. Pasted text
 We therefore need to define:
 
 ```haskell
@@ -1998,7 +1998,7 @@ The first objective is:
 
 > **Answered (2026-10-20):**  
 > **A. Motor:** EaglePower LA8308 KV90 (in hand). 20 pole pairs, counted (40 magnets). KV not measured. The ODESC measured phase R = 0.0846 Ω and L = 37 µH.  
-> **B. Gearbox:** 30:1 = 6:1 (18/36/90) × 5:1 (18/27/72), two-stage planetary (`shoulder/cad/calc.txt`).  
+> **B. Gearbox:** 30:1 = 6:1 (18/36/90) × 5:1 (18/27/72), two-stage planetary (`shoulder/shoulder rev1.4/cad/calc.txt`).  
 > **C. Output encoder:** not in the shoulder CAD. A DRV5033 hall homing sensor is used instead; an output encoder is a later upgrade.  
 > **D. Safety MCU:** none bought yet. Recommended NUCLEO-G474RE + 3.3 V CAN transceiver (implementation spec §19).  
 > **E. Safe state:** **D, guarded and tethered rig only**, for Phase 1.  

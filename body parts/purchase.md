@@ -6,7 +6,7 @@ Prices are the selling price shown on the linked page on 7 October 2026. “Incl
 
 A price of **not listed** means no public India price was found for that spec. Do not treat a nearby part as a substitute unless the row says the size and the rating match.
 
-Sources: `shoulder/shoulder-bom.md` §2–§2.2, `arm/arm_bom.md` §3.
+Sources: `shoulder/shoulder rev1.4/shoulder-bom.md` §2–§2.2, `arm/arm rev2/arm_bom.md` §3.
 
 ---
 

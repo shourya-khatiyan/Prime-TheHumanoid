@@ -20,8 +20,19 @@
               "icon": "lucide-file",
               "title": "RT Core Implementation - VAYN 6.2.1"
             }
+          },
+          {
+            "id": "cb7105f2f1def903",
+            "type": "leaf",
+            "state": {
+              "type": "graph",
+              "state": {},
+              "icon": "lucide-git-fork",
+              "title": "Graph view"
+            }
           }
-        ]
+        ],
+        "currentTab": 1
       }
     ],
     "direction": "vertical"
@@ -185,10 +196,11 @@
       "bases:Create new base": false
     }
   },
-  "active": "e5d8f6cde867bb43",
+  "active": "cb7105f2f1def903",
   "lastOpenFiles": [
-    "Untitled.md",
+    "product.md",
     "VAYN-TheUltimateBrain/Building VAYN - 6.2/RT Core Implementation - VAYN 6.2.1.md",
+    "Untitled.md",
     "VAYN-TheUltimateBrain/Building VAYN - 6.2/Safety MCU - Nucleo Build Guide.md",
     "VAYN-TheUltimateBrain/VAYN - 6.2.md",
     "VAYN-TheUltimateBrain/VAYN Docs.md",
