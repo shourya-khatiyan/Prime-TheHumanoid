@@ -185,6 +185,45 @@ class Safety:
 
         return self._audited("write", source, path, value, op)
 
+    def teleop_write(self, targets: dict[int, float]) -> dict:
+        """Write position setpoints for one or both active axes in a single USB batch.
+
+        Skips per-frame readback and SQLite audit commits so real-time camera/teleop
+        streaming stays jitter-free while preserving active-axis and window checks.
+        """
+        if not targets:
+            raise ValueError("targets must not be empty")
+        validated: list[tuple[int, str, float]] = []
+        warnings: dict[int, str] = {}
+        for raw_ax, raw_val in targets.items():
+            ax = int(raw_ax)
+            if ax not in (0, 1):
+                raise ValueError(f"invalid axis {ax}")
+            if ax not in self.active_axes:
+                raise ValueError(f"axis{ax} is not active; enter closed loop from this GUI first")
+            state = self.worker.latest.get(self.worker.path(f"state.{ax}") or "")
+            if isinstance(state, int) and state != 8 and time.monotonic() - self._activated.get(ax, 0) > 0.5:
+                raise ValueError(f"axis{ax} is not in closed loop (state {state})")
+            path = self.worker.path(f"input_pos.{ax}")
+            if not path:
+                raise ValueError(f"no input_pos on this firmware for axis{ax}")
+            clamped, warning = self.clamp_setpoint(path, float(raw_val))
+            validated.append((ax, path, clamped))
+            if warning:
+                warnings[ax] = warning
+
+        def op(t: Transport) -> dict:
+            for _, path, val in validated:
+                t.write(path, val)
+            return {"written": {ax: val for ax, _, val in validated}, "warnings": warnings}
+
+        fut = self.worker.submit(op)
+        try:
+            return fut.result(timeout=5)
+        except Exception as ex:
+            self.audit.add("write", "teleop", "teleop_set", None, dict(targets), ok=False, detail=str(ex))
+            raise
+
     def _request_state(self, path: str, state: int, token: str | None, source: str) -> dict:
         ax = int(path[4])
         name = STATE_NAMES.get(state, str(state))
@@ -236,8 +275,14 @@ class Safety:
         the encoder count restarts at boot.
         """
         if value is None:
-            value = self.worker.latest.get(self.worker.path(f"pos.{ax}") or "")
-            if not isinstance(value, float):
+            pos_path = self.worker.path(f"pos.{ax}") or ""
+            value = self.worker.latest.get(pos_path)
+            if not isinstance(value, (int, float)) and pos_path:
+                try:
+                    value = float(self.worker.submit(lambda t: t.read(pos_path)).result(timeout=5))
+                except Exception:
+                    value = None
+            if not isinstance(value, (int, float)):
                 raise ValueError(f"axis{ax} has no position reading yet")
         old = self.origin.get(ax, 0.0)
         self.origin[ax] = float(value)

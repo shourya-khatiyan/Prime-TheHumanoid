@@ -21,7 +21,7 @@ CASES = {
 
 # 61813 (skf): c, c0, f0, ball pitch dia, assumed ball set
 C_DYN, C0, F0, DPW, Z_BALLS, DW = 11900.0, 9650.0, 17.0, 75.0, 24, 5.5
-Z_REAR_BRG, Z_FRONT_BRG, Z_LOAD = 73.9, 94.9, 103.9  # bearing centres, flange face
+Z_REAR_BRG, Z_FRONT_BRG, Z_LOAD = 70.5, 91.5, 100.5  # bearing centres, flange face
 SKF_E_Y = [(0.172, 0.19, 2.30), (0.345, 0.22, 1.99), (0.689, 0.26, 1.71), (1.03, 0.28, 1.55),
            (1.38, 0.30, 1.45), (2.07, 0.34, 1.31), (3.45, 0.38, 1.15), (5.17, 0.42, 1.04), (6.89, 0.44, 1.00)]
 
@@ -185,8 +185,8 @@ for name, (tq, tilt, fr, fa) in CASES.items():
           f"sigH sun {hertz(ft1, 10, 14.4, 2, k1):5.0f}  ring {hertz(ft1, 10, 28.8, 2.5, k1, True):5.0f}")
     print(f"  S2 Ft {ft2:4.0f} N  lewis {ft2 / (10 * lewis_y(18)) * khb2:5.0f} MPa  f_ma {f_ma2:4.1f} um KHbeta {khb2:4.2f}  "
           f"sigH sun {hertz(ft2, 10, 18, 1.5, k2):5.0f}  ring {hertz(ft2, 10, 27, 72 / 27, k2, True):5.0f}")
-print("  allowables: 20MnCr5 case-hardened sigHlim 1500 / sigFlim 500 (x ZNT/YNT 1.6/2.5 static);"
-      " rings use the same case-hardened steel")
+print("  allowables: 16MnCr5 case-hardened sigHlim 1500 / sigFlim 500 (x ZNT/YNT 1.6/2.5 static);"
+      " 42CrMo4 nitrided ring sigHlim 1000-1200")
 ts2 = 30 / 4.75
 p_hk = 2 * 2 * ts2 / 0.018 / 3 * 1.2
 n_rel = (360 - 72) * 18 / 27
@@ -274,7 +274,7 @@ joint("arm -> output flange", 6, "M5", 8.0, 26.0, 20.0, 39, 0.15, 50, 50 + 0.15 
 joint("carrier-2 halves", 3, "M4", 4.0, 27.0, 19.5, 34.5, 0.15, 50, 0)
 joint("sun-1 -> rotor (pcd 25 worst)", 4, "M3", 0.8, 12.5, 10.0, 20.0, 0.15, 50 / (RATIO * ETA), 0)
 fm_m3 = preload("M3", 1.2)
-tau_al = 186.0  # 6082-T6 shear, 0.6 x Rm min 310 MPa (EN 755-2, bar 20-150 mm)
+tau_al = 331.0  # 7075-t6 shear strength
 for name, le in (("housing M3 x6 engage (cartridge)", 6.0), ("plate plug M3 x5.25 engage (radial)", 5.25)):
     a_sh = 0.75 * math.pi * 3.0 * le
     print(f"{name:36s} strip {a_sh * tau_al:5.0f} N vs FM {fm_m3:.0f} N  SF {a_sh * tau_al / fm_m3:.1f}")
@@ -282,7 +282,7 @@ for name, torque_nm, r, n, d, le in (("ring-1 dowels 2x D3 (slot 1.5 deep)", 50 
                                      ("cartridge dowels 2x D4 (backup)", 50 - 50 / 4.75, 47.0, 2, 4.0, 4.0)):
     f = torque_nm * 1000 / r / n
     print(f"{name:36s} {f:5.0f} N each  shear {f / (math.pi * d ** 2 / 4):5.0f} MPa  bearing(Al) {f / (d * le):4.0f} MPa")
-# rear plate plug (d94.5 H7/k6, both 6082-T6) held by 8 x m3 csk radial screws; the csk centres sit 0.1 forward of the
+# rear plate plug (d94.5 H7/k6, both 7075) held by 8 x m3 csk radial screws; the csk centres sit 0.1 forward of the
 # threads, so tightening draws the housing onto the plate rim and the joint has no play in the lift direction
 n_rad, r_rad, m_rear = 8, 48.5, 50 + 0.15 * Z_LOAD
 f_torque = 50e3 / r_rad / n_rad
@@ -290,7 +290,7 @@ f_lift = 4 * m_rear * 1e3 / (3 * n_rad * r_rad)  # pivot at the far rim edge, li
 f_rad = math.hypot(f_torque, f_lift)
 f_shear_cap = math.pi / 4 * 2.387 ** 2 * 0.6 * 1200  # m3 minor area x 12.9 shear
 print(f"plate plug 8x M3 radial: torque {f_torque:.0f} N + tilt {m_rear:.1f} N*m {f_lift:.0f} N -> {f_rad:.0f} N per screw; "
-      f"shear SF {f_shear_cap / f_rad:.1f}, wall bearing (1.25 straight) {f_rad / (3 * 1.25):.0f} MPa vs Rp0.2 260")
+      f"shear SF {f_shear_cap / f_rad:.1f}, wall bearing (1.25 straight) {f_rad / (3 * 1.25):.0f} MPa vs Rp0.2 503")
 f_post = 50 / 0.027 / 3
 print(f"carrier-2 post shear {f_post:.0f} N each, bending {32 * f_post * 5.5 / (math.pi * 15 ** 3):.0f} MPa")
 f_lip = f_max + 150
@@ -346,32 +346,25 @@ for gap in (1.2, 1.4, 2.0):
 
 # ---------------------------------------------------------------- 9 motor fit + encoder
 line("9 motor fit, axial stack and encoder centring")
-MOTOR_D, MOTOR_H, STUB_H = 92.0, 27.5, 8.9  # flat face to flat face is 27.5. stub and hex are extra.
-HEX_AF, HEX_CORNER, HEX_BORE, COVER_D, COVER_BORE = 17.3, 20.1, 21.1, 10.0, 11.0
+MOTOR_D, MOTOR_H, STUB_H, CAP_D = 92.0, 32.5, 8.9, 17.4  # vernier: od, mount face -> hub face, front stub, rear cap
 print(f"motor d{MOTOR_D} in housing bore d94.5: radial {(94.5 - MOTOR_D) / 2:.2f}; rotor bell to bore {(94.5 - MOTOR_D) / 2:.2f}")
-print(f"hex across flats {HEX_AF}, across corners {HEX_CORNER} (flats x 2 / sqrt(3)), in plate bore d{HEX_BORE}: "
-      f"radial {(HEX_BORE - HEX_CORNER) / 2:.2f}; it is not a pilot")
-print(f"magnet cover d{COVER_D} in plate bore d{COVER_BORE}: radial {(COVER_BORE - COVER_D) / 2:.2f}; "
-      "the centre hole is covered, so there is no pin")
+print(f"rear cap d{CAP_D} (rotates) in plate relief d19.5: radial {(19.5 - CAP_D) / 2:.2f}; it is not a pilot")
 print(f"front stub {STUB_H} long in sun-1 bore d3.5 x 10.5: end clearance {10.5 - STUB_H:.1f}, radial {(3.5 - 2.9) / 2:.2f}")
-print("plate motor face at 18.4, mount face at 19.4 with the 1.0 shim. hex stands 6.7 proud (z 12.7 to 19.4). "
-      "cover face at 6.2, which is 13.2 behind the mount face. chip ends at 5.2, so air to the cover face is 1.0. "
-      "the cover wall is not measured, so this is not the magnet-to-chip gap")
-print("shim  partition  sun tip-C1F  sun disc-C1R  cover-IC air  planet-1 face  M4 engage")
+print("shim  partition  sun tip-C1F  sun disc-C1R  magnet-IC  planet-1 face  M4 engage")
 for s in (0.5, 1.0, 1.5):
     ds = s - 1.0  # motor + sun-1 offset from nominal
-    face = 10.0 - max(0.0, abs(ds) - 0.2)  # sun 10.4 face over the 10.0 planet
-    print(f"{s:4.1f}  {1.5 - ds:9.2f}  {1.5 - ds:11.2f}  {1.5 - ds:12.2f}  {1.0 + ds:11.2f}  {face:13.1f}  {5.6 - s:9.1f}")
-print("shim choice: mount the motor with 1.0, measure plate front face -> rotor hub face; shim = 1.0 + (28.5 - reading)")
+    cover = 10.0 - max(0.0, abs(ds) - 0.2)  # sun 10.4 face over the 10.0 planet
+    print(f"{s:4.1f}  {1.5 - ds:9.2f}  {1.5 - ds:11.2f}  {1.5 - ds:12.2f}  {1.25 + ds:9.2f}  {cover:13.1f}  {6.0 - s:9.1f}")
+print("shim choice: mount the motor with 1.0, measure plate front face -> rotor hub face; shim = 1.0 + (33.5 - reading)")
 fm_m4 = preload("M4", 2.0)
-for le in (4.1, 4.6, 5.1):
+for le in (4.5, 5.0, 5.5):
     a_sh = 0.75 * math.pi * 4.0 * le
     print(f"stator M4 x{le} engage in motor base (Al, tau 207): strip {a_sh * 207:5.0f} N vs FM {fm_m4:.0f} N @2.0 N*m  SF {a_sh * 207 / fm_m4:.1f}")
-# radial offset of the magnet axis from the ic centre, mm. the glued cover runout is not measured.
-budget = {"rotor axis vs stator holes (motor)": 0.10, "stator CSK screws in plate": 0.10,
-          "PCB holes d3.4 on M3": 0.20, "PCB boss positions": 0.02, "IC on PCB": 0.10}
+# radial offset of the magnet axis from the ic centre, mm
+budget = {"magnet in holder bore": 0.03, "holder pin in cap hole": 0.05, "cap hole runout vs rotor axis": 0.05,
+          "rotor axis vs stator holes (motor)": 0.10, "stator CSK screws in plate": 0.10,
+          "PCB holes d2.7 on M2.5": 0.10, "PCB boss positions": 0.02, "IC on PCB": 0.10}
 for k, v in budget.items():
     print(f"  {k:36s} {v:.2f}")
 wc, rss = sum(budget.values()), math.sqrt(sum(v ** 2 for v in budget.values()))
-print(f"encoder centring without the glued cover: worst case {wc:.2f} mm, RSS {rss:.2f} mm. "
-      "cover runout is not measured, so this does not close the 0.5 mm allowance")
+print(f"encoder centring: worst case {wc:.2f} mm, RSS {rss:.2f} mm vs 0.5 mm allowed (ams AS5047P board manual)")

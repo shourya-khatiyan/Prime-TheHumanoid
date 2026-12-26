@@ -41,7 +41,7 @@ L2 torque proof: Tmotor 1.847 N*m, Tsun2 10.53 N*m, ring-2 reaction 39.5 N*m, ri
 L4 combined proof: Tmotor 1.847 N*m, Tsun2 10.53 N*m, ring-2 reaction 39.5 N*m, ring-1 8.68 N*m
   S1 Ft  103 N  lewis   103 MPa  KHbeta 2.60  sigH sun   833  ring   372
   S2 Ft  468 N  lewis   455 MPa  f_ma 26.9 um KHbeta 3.16  sigH sun  1849  ring   925
-  allowables: 20MnCr5 case-hardened sigHlim 1500 / sigFlim 500 (x ZNT/YNT 1.6/2.5 static); rings use the same case-hardened steel
+  allowables: 16MnCr5 case-hardened sigHlim 1500 / sigFlim 500 (x ZNT/YNT 1.6/2.5 static); 42CrMo4 nitrided ring sigHlim 1000-1200
 HK0810 stage-2 at L1: P 561 N, n_rel 192 rpm, L10h 50,922 h
 pin-2 bending at L2: 74 MPa (52100 60 HRC)
 backlash 0.03 mm/mesh -> output 0.092 deg
@@ -72,15 +72,15 @@ radial clearance loss: j5 max interference x0.8 + 5 K ring gradient = 21.1 um  -
 
 === 6 bolted joints and dowels ==================================
 cartridge flange -> housing      8xM3 @1.2 N*m: FM  2378 N  slip   133 N*m (load 39, SF  3.4)  separation   426 N*m (load 51, SF  8.3)
-torso bracket -> rear plate      6xM4 @3.0 N*m: FM  4471 N  slip   153 N*m (load 50, SF  3.1)  separation   456 N*m (load 66, SF  7.0)
+torso bracket -> rear plate      6xM4 @3.0 N*m: FM  4471 N  slip   153 N*m (load 50, SF  3.1)  separation   456 N*m (load 65, SF  7.0)
 arm -> output flange             6xM5 @8.0 N*m: FM  9920 N  slip   232 N*m (load 50, SF  4.6)  separation   733 N*m (load 50, SF 14.7)
 carrier-2 halves                 3xM4 @4.0 N*m: FM  5961 N  slip    72 N*m (load 50, SF  1.4)  
 sun-1 -> rotor (pcd 25 worst)    4xM3 @0.8 N*m: FM  1585 N  slip    12 N*m (load 2, SF  6.4)  
-housing M3 x6 engage (cartridge)     strip  7889 N vs FM 2378 N  SF 3.3
-plate plug M3 x5.25 engage (radial)  strip  6902 N vs FM 2378 N  SF 2.9
+housing M3 x6 engage (cartridge)     strip 14038 N vs FM 2378 N  SF 5.9
+plate plug M3 x5.25 engage (radial)  strip 12283 N vs FM 2378 N  SF 5.2
 ring-1 dowels 2x D3 (slot 1.5 deep)    110 N each  shear    16 MPa  bearing(Al)   25 MPa
 cartridge dowels 2x D4 (backup)        420 N each  shear    33 MPa  bearing(Al)   26 MPa
-plate plug 8x M3 radial: torque 129 N + tilt 65.6 N*m 225 N -> 260 N per screw; shear SF 12.4, wall bearing (1.25 straight) 69 MPa vs Rp0.2 260
+plate plug 8x M3 radial: torque 129 N + tilt 65.1 N*m 224 N -> 258 N per screw; shear SF 12.5, wall bearing (1.25 straight) 69 MPa vs Rp0.2 503
 carrier-2 post shear 617 N each, bending 10 MPa
 cover lip: 426 N -> line 1.65 N/mm, bending 3 MPa
 
@@ -93,28 +93,29 @@ ring-1    z90 m0.8: Mi between D1.2 pins nominal 70.744  with allowance 70.813 (
 ring-2    z72 m1.0: Mi between D1.5 pins nominal 70.430  with allowance 70.499 (+0.015/-0.000), pin contact angle 20.0 deg
 
 === 7 housing and homing magnet =================================
-housing motor section (wall 2.75, slots -12 %) torsion at 50 N*m: 1.4 MPa; bending at 65.6 N*m: 3.7 MPa
+housing motor section (wall 2.75, slots -12 %) torsion at 50 N*m: 1.4 MPa; bending at 65.1 N*m: 3.7 MPa
 homing magnet D3x2 N52 on-axis field at 1.2 mm: 201 mT (DRV5033FA BOP max 6.8 mT)
 homing magnet D3x2 N52 on-axis field at 1.4 mm: 166 mT (DRV5033FA BOP max 6.8 mT)
 homing magnet D3x2 N52 on-axis field at 2.0 mm: 97 mT (DRV5033FA BOP max 6.8 mT)
 
 === 9 motor fit, axial stack and encoder centring ===============
 motor d92.0 in housing bore d94.5: radial 1.25; rotor bell to bore 1.25
-hex across flats 17.3, across corners 20.1 (flats x 2 / sqrt(3)), in plate bore d21.1: radial 0.50; it is not a pilot
-magnet cover d10.0 in plate bore d11.0: radial 0.50; the centre hole is covered, so there is no pin
+rear cap d17.4 (rotates) in plate relief d19.5: radial 1.05; it is not a pilot
 front stub 8.9 long in sun-1 bore d3.5 x 10.5: end clearance 1.6, radial 0.30
-plate motor face at 18.4, mount face at 19.4 with the 1.0 shim. hex stands 6.7 proud (z 12.7 to 19.4). cover face at 6.2, which is 13.2 behind the mount face. chip ends at 5.2, so air to the cover face is 1.0. the cover wall is not measured, so this is not the magnet-to-chip gap
-shim  partition  sun tip-C1F  sun disc-C1R  cover-IC air  planet-1 face  M4 engage
- 0.5       2.00         2.00          2.00         0.50            9.7        5.1
- 1.0       1.50         1.50          1.50         1.00           10.0        4.6
- 1.5       1.00         1.00          1.00         1.50            9.7        4.1
-shim choice: mount the motor with 1.0, measure plate front face -> rotor hub face; shim = 1.0 + (28.5 - reading)
-stator M4 x4.1 engage in motor base (Al, tau 207): strip  7999 N vs FM 2980 N @2.0 N*m  SF 2.7
-stator M4 x4.6 engage in motor base (Al, tau 207): strip  8974 N vs FM 2980 N @2.0 N*m  SF 3.0
-stator M4 x5.1 engage in motor base (Al, tau 207): strip  9950 N vs FM 2980 N @2.0 N*m  SF 3.3
+shim  partition  sun tip-C1F  sun disc-C1R  magnet-IC  planet-1 face  M4 engage
+ 0.5       2.00         2.00          2.00       0.75            9.7        5.5
+ 1.0       1.50         1.50          1.50       1.25           10.0        5.0
+ 1.5       1.00         1.00          1.00       1.75            9.7        4.5
+shim choice: mount the motor with 1.0, measure plate front face -> rotor hub face; shim = 1.0 + (33.5 - reading)
+stator M4 x4.5 engage in motor base (Al, tau 207): strip  8779 N vs FM 2980 N @2.0 N*m  SF 2.9
+stator M4 x5.0 engage in motor base (Al, tau 207): strip  9755 N vs FM 2980 N @2.0 N*m  SF 3.3
+stator M4 x5.5 engage in motor base (Al, tau 207): strip 10730 N vs FM 2980 N @2.0 N*m  SF 3.6
+  magnet in holder bore                0.03
+  holder pin in cap hole               0.05
+  cap hole runout vs rotor axis        0.05
   rotor axis vs stator holes (motor)   0.10
   stator CSK screws in plate           0.10
-  PCB holes d3.4 on M3                 0.20
+  PCB holes d2.7 on M2.5               0.10
   PCB boss positions                   0.02
   IC on PCB                            0.10
-encoder centring without the glued cover: worst case 0.52 mm, RSS 0.27 mm. cover runout is not measured, so this does not close the 0.5 mm allowance
+encoder centring: worst case 0.55 mm, RSS 0.22 mm vs 0.5 mm allowed (ams AS5047P board manual)
