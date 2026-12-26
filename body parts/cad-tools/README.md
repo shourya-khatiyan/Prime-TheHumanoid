@@ -16,6 +16,15 @@ Paths are also in `cadkit/env.py`. In PowerShell, set `$py` to the OCP python be
 $py = "D:/VAYN-CAD-env/venv/Scripts/python.exe"
 ```
 
+**On a Mac** (Apple silicon), one environment does all three jobs. Set it up once from the repo root; it needs `uv` (`brew install uv`):
+
+```sh
+sh "body parts/cad-tools/setup_mac.sh"
+.venv/bin/python "body parts/gun/gun v14/cad/gen_gun.py"
+```
+
+The script creates `.venv` (ignored by git) from `requirements.txt`. In the recipes below, use `.venv/bin/python` in place of `& $py`. The first run of a new environment is slow, because macOS scans the libraries once.
+
 ## Recipes
 
 **Audit a STEP someone sent** (first pass, about 5–15 min on 140 parts):
