@@ -27,9 +27,9 @@ Copy the generator that already does this job.
 
 | Job | Copy |
 | --- | --- |
-| Printed mechanism | `body parts/claw/cad/gen_claw.py` |
-| Printed frame with plugs | `body parts/stand/cad/gen_stand.py` |
-| Gear, cycloid, or machined actuator | `body parts/shoulder/cad/gen_actuator_occ.py` and `calc.py` |
+| Printed mechanism | `body parts/claw/claw v1/cad/gen_claw.py` |
+| Printed frame with plugs | `body parts/stand/stand v1/cad/gen_stand.py` |
+| Gear, cycloid, or machined actuator | `body parts/shoulder/shoulder rev1.4/cad/gen_actuator_occ.py` and `calc.py` |
 
 - Units are millimetres. The module docstring names the zero face.
 - A bought part is a solid for clash and hole checks. It is not a print body.
@@ -47,7 +47,7 @@ The same script saves one picture of what changed. Read that image. The picture 
 
 ## Files, after the gate
 
-Match `body parts/shoulder/` for a mechanism and `body parts/claw/` for a printed part.
+Match `body parts/shoulder/shoulder rev1.4/` for a mechanism and `body parts/claw/claw v1/` for a printed part.
 
 - `cad/<name>.step` — named assembly, bought parts included
 - `cad/<name>.3mf` — print bodies only, each on the bed, spaced so they do not overlap
@@ -56,7 +56,7 @@ Match `body parts/shoulder/` for a mechanism and `body parts/claw/` for a printe
 - `bom.md` — parts to buy or that are already on hand, including filament. A printed body is not a line
 - `parts.md` or `decisions.md` when a ratio, a material, or a load needs a reason someone else can check
 
-A metal quote follows `body parts/shoulder/cad/milling/`: drawings and a STEP of the machined parts. A PLA or PETG part does not get a milling pack.
+A metal quote follows `body parts/shoulder/shoulder rev1.4/cad/milling/`: drawings and a STEP of the machined parts. A PLA or PETG part does not get a milling pack.
 
 ## Reply
 

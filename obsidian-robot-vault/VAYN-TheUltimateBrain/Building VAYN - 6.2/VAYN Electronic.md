@@ -13,7 +13,7 @@
 
 # 1. Your actual actuator
 
-Your current actuator (VAYN shoulder, `Prime-TheHumanoid/body parts/shoulder`) is:
+Your current actuator (VAYN shoulder, `Prime-TheHumanoid/body parts/shoulder/shoulder rev1.4`) is:
 
 ```text
 EaglePower LA8308 KV90 BLDC (20 pole pairs)
@@ -45,7 +45,7 @@ DRV5033 hall homing sensor (output flange)
 
 Your target is:
 
-> **30 N·m continuous / 50 N·m proof output torque at the shoulder joint, after real losses (theoretical, from** **`shoulder/cad/calc.txt`****; not yet tested).**
+> **30 N·m continuous / 50 N·m proof output torque at the shoulder joint, after real losses (theoretical, from** **`shoulder/shoulder rev1.4/cad/calc.txt`****; not yet tested).**
 
 Right now that is still a **theoretical target** because we don't yet know measured motor current capability, winding resistance, actual gearbox efficiency, thermal behavior, backlash, bearing losses, etc.
 
@@ -307,7 +307,7 @@ For example, with an assumed 87% total gearbox efficiency (the value in the GUI 
 15 A → 36.0 Nm
 ```
 
-So the theoretical 30 N·m continuous target needs about 12.5 A, and the 50 N·m proof load about 21 A. Both must be proven by the thermal test (`shoulder/cad/calc.txt` uses 12.09 A for 30 N·m at its own efficiency assumption).
+So the theoretical 30 N·m continuous target needs about 12.5 A, and the 50 N·m proof load about 21 A. Both must be proven by the thermal test (`shoulder/shoulder rev1.4/cad/calc.txt` uses 12.09 A for 30 N·m at its own efficiency assumption).
 
 But we **cannot conclude that yet**.
 
@@ -479,7 +479,7 @@ motor moves 1°
 output necessarily moves exactly 1/30°
 ```
 
-under load. (The CAD backlash estimate is 0.09–0.22° at the output, `shoulder/cad/calc.txt` §3.)
+under load. (The CAD backlash estimate is 0.09–0.22° at the output, `shoulder/shoulder rev1.4/cad/calc.txt` §3.)
 
 For a shoulder joint targeting **30 N·m continuous** (untested), output-side measurement becomes very valuable.
 

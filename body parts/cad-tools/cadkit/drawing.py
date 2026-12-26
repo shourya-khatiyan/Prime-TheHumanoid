@@ -238,10 +238,11 @@ class View:
         return x0, y0, x1, y1
 
     # drawing the geometry
-    def draw(self):
+    def draw(self, hatch_angle=None):
+        """Draw edges and hatching. hatch_angle(loops) -> degrees lets touching parts hatch in opposite directions."""
         ax = self.sheet.ax
         for loops in self.section_loops:
-            self._hatch(loops)
+            self._hatch(loops, angle=hatch_angle(loops) if hatch_angle else 45.0)
         segs = [np.c_[self.origin[0] + self.scale * ln[:, 0], self.origin[1] + self.scale * ln[:, 1]] for ln in self.lines]
         thick = THICK if self.kind != "iso" else 0.35 * PT
         edges = LineCollection(segs, colors="black", linewidths=thick, capstyle="round", joinstyle="round", zorder=3)

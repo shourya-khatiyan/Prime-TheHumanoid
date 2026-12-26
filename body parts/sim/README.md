@@ -201,8 +201,8 @@ tight (wrong: it ran freely). Only a flank growth of 0 to 0.01 mm reproduces rev
 
 `check_arm.py` is a rigid-body check of the Rev 2 arm (shoulder pitch plus direct-drive elbow, no hand). It
 answers whether the motors can hold or lift a mass, not whether a printed part breaks (that stays in
-`arm/cad/calc.py`). The model is `arm.xml`; masses come from `arm/cad/mass.txt`, torques from
-`arm/cad/calc.txt`. Joint friction is zero until a motor is measured.
+`arm/arm rev2/cad/calc.py`). The model is `arm.xml`; masses come from `arm/arm rev2/cad/mass.txt`, torques from
+`arm/arm rev2/cad/calc.txt`. Joint friction is zero until a motor is measured.
 
 ```powershell
 & $py "body parts/sim/check_arm.py"

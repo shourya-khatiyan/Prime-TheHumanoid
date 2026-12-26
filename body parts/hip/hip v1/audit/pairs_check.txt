@@ -1,0 +1,77 @@
+ 37- 50 gap    0.000 overlap   1065.00
+ 37- 40 gap    0.000 overlap    338.11
+  4- 53 gap    0.000 overlap      0.00
+101-  3 gap    0.000 overlap      0.00
+100-  3 gap    1.600 overlap      0.00
+ 91-111 gap    0.000 overlap     22.32
+ 90-111 gap    0.000 overlap      8.53
+110-  3 gap    0.000 overlap      0.00
+110-111 gap    0.000 overlap      0.00
+  8-  2 gap    0.000 overlap      0.00
+  8-  1 gap    0.000 overlap      0.00
+135-  0 gap    0.000 overlap      0.00
+135-  1 gap    0.000 overlap      0.00
+136-137 gap    0.000 overlap  68763.18
+  5-137 gap    0.000 overlap      0.00
+  4-  5 gap    0.000 overlap      0.00
+ 41-  0 gap    0.000 overlap      0.00
+ 42- 41 gap    0.000 overlap      0.00
+ 42-  0 gap    0.000 overlap      0.00
+ 38- 35 gap    0.000 overlap      0.00
+ 38- 37 gap    0.000 overlap      0.00
+ 39- 36 gap    0.000 overlap      0.00
+ 39- 37 gap    0.000 overlap      0.00
+ 40- 41 gap    0.000 overlap      0.00
+ 54- 51 gap    0.000 overlap      0.00
+ 55- 54 gap    0.000 overlap      3.48
+ 55- 53 gap    0.200 overlap      0.00
+ 71- 53 gap    0.500 overlap      0.00
+ 71- 54 gap    0.000 overlap     24.32
+ 90- 53 gap    0.000 overlap      0.00
+100- 53 gap    0.000 overlap      0.00
+123-111 gap    0.000 overlap      0.00
+129-123 gap    0.000 overlap      0.00
+  3-  2 gap    0.000 overlap      0.00
+  6-  2 gap    0.000 overlap      0.00
+  6-137 gap    0.000 overlap      0.00
+  7-  6 gap    0.000 overlap      0.00
+136-  6 gap    0.000 overlap      0.00
+137-  2 gap    2.000 overlap      0.00
+  0-  1 gap    4.000 overlap      0.00
+ 41-  1 gap    3.500 overlap      0.00
+ 41-135 gap    4.000 overlap      0.00
+ 53-111 gap    0.500 overlap      0.00
+ 53-  3 gap    2.800 overlap      0.00
+  4-  3 gap    0.300 overlap      0.00
+  5-  3 gap    1.000 overlap      0.00
+111- 50 gap    0.000 overlap      0.00
+ 37-  3 gap    1.000 overlap      0.00
+ 35- 41 gap    1.000 overlap      0.00
+ 36-  3 gap    6.500 overlap      0.00
+ 36-  8 gap    0.508 overlap      0.00
+ 35-  8 gap    0.508 overlap      0.00
+ 42-  3 gap    3.000 overlap      0.00
+110- 37 gap    2.500 overlap      0.00
+111- 37 gap    7.500 overlap      0.00
+ 51-111 gap    0.500 overlap      0.00
+ 52-  3 gap    0.600 overlap      0.00
+ 52-110 gap    0.333 overlap      0.00
+ 51-110 gap    0.364 overlap      0.00
+129- 52 gap    0.000 overlap      0.00
+123-  3 gap    0.400 overlap      0.00
+137-  7 gap    3.100 overlap      0.00
+136-  7 gap    2.700 overlap      0.00
+  5-  2 gap   15.403 overlap      0.00
+  0- 41 gap    0.000 overlap      0.00
+  1-  2 gap    0.000 overlap      0.00
+112-110 gap    0.000 overlap      0.00
+112-  3 gap    0.000 overlap      0.00
+112-111 gap    0.000 overlap      0.43
+  9-  8 gap    0.000 overlap      0.00
+  9-  2 gap    0.300 overlap      0.00
+  9-  1 gap    0.300 overlap      0.00
+ 42- 36 gap    0.000 overlap      0.00
+  4-101 gap    1.000 overlap      0.00
+ 53-101 gap    0.422 overlap      0.00
+ 53- 91 gap    0.133 overlap      0.00
+ 91- 50 gap   12.000 overlap      0.00

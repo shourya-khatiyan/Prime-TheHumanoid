@@ -1,0 +1,25 @@
+BH-01: ok   Ø56 boss on the axis
+BH-01: ok   Ø40 boss on the axis
+BH-01: ok   Ø35 hole on the axis
+BH-01: ok   Ø32 hole on the axis
+BH-01: ok   face at z 0
+BH-01: ok   face at z 30
+BH-01: ok   face at z 97
+BH-01: ok   face at z 119
+BH-01: ok   face at z 127
+BH-01: ok   Ø35 (mates bush L, bush R): toleranced on the sheet
+BH-01: ok   notes end above the frame (bottom y 65)
+BH-01: ok   no text sits on a part edge, hatching, text or line
+BH-02: ok   Ø30 hole on the axis
+BH-02: ok   Ø35  on the axis
+BH-02: ok   Ø40 boss on the axis
+BH-02: ok   Ø56 boss on the axis
+BH-02: ok   face at z 0
+BH-02: ok   face at z 30
+BH-02: ok   face at z 97
+BH-02: ok   face at z 127
+BH-02: ok   Ø35 (mates housing): toleranced on the sheet
+BH-02: ok   notes end above the frame (bottom y 60)
+BH-02: ok   no text sits on a part edge, hatching, text or line
+
+all checks passed
