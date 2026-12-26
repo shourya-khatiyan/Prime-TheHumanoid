@@ -105,15 +105,15 @@ PREEMPT_RT has been part of the mainline kernel since Linux 6.12 [S1][S2], so th
 
 | Item | Value | Repo path |
 | ---| ---| --- |
-| Motor | EaglePower LA8308 KV90, 336 g, Ø92.0 × 32.5 mm | `body parts/shoulder/shoulder-bom.md` P01 |
-| Gearbox | 30:1 = stage 1 6:1 (sun 18 / planet 36 / ring 90, m0.8) × stage 2 5:1 (18 / 27 / 72, m1.0) | `shoulder/cad/calc.txt` §8, `odrive/backend/profiles/vayn_shoulder.yaml` |
-| Design loads | 30 N·m continuous, 50 N·m proof. Theoretical, not yet tested | `shoulder/cad/calc.txt` §1 |
-| Backlash | 0.09–0.22° at the output (0.03–0.07 mm per mesh) | `shoulder/cad/calc.txt` §3 |
-| Actuator mass | about 2.76 kg | `shoulder/shoulder-bom.md` |
+| Motor | EaglePower LA8308 KV90, 336 g, Ø92.0 × 32.5 mm | `body parts/shoulder/shoulder rev1.4/shoulder-bom.md` P01 |
+| Gearbox | 30:1 = stage 1 6:1 (sun 18 / planet 36 / ring 90, m0.8) × stage 2 5:1 (18 / 27 / 72, m1.0) | `shoulder/shoulder rev1.4/cad/calc.txt` §8, `odrive/backend/profiles/vayn_shoulder.yaml` |
+| Design loads | 30 N·m continuous, 50 N·m proof. Theoretical, not yet tested | `shoulder/shoulder rev1.4/cad/calc.txt` §1 |
+| Backlash | 0.09–0.22° at the output (0.03–0.07 mm per mesh) | `shoulder/shoulder rev1.4/cad/calc.txt` §3 |
+| Actuator mass | about 2.76 kg | `shoulder/shoulder rev1.4/shoulder-bom.md` |
 | Output reference | DRV5033 omnipolar hall sensor plus Ø3 × 2 N52 magnet in the output flange rim; no output encoder | `shoulder-bom.md` P10, P13 |
 | Winding NTC | 10 kΩ, planned | `shoulder-bom.md` P14 |
-| Arm (v0, no hand) | 2-DOF planar (shoulder pitch, elbow pitch), 1.414 kg, upper arm 298 mm, forearm 234 mm | `arm/cad/mass.txt`, `arm/cad/arm_params.py` |
-| Shoulder gravity torque | 3.26 N·m (arm horizontal), 4.33 N·m with 12.57 rad/s² acceleration, about 9.2 N·m at "stage 2" payload | `arm/cad/calc.txt` §1, `arm/research.md` §8 |
+| Arm (v0, no hand) | 2-DOF planar (shoulder pitch, elbow pitch), 1.414 kg, upper arm 298 mm, forearm 234 mm | `arm/arm rev2/cad/mass.txt`, `arm/arm rev2/cad/arm_params.py` |
+| Shoulder gravity torque | 3.26 N·m (arm horizontal), 4.33 N·m with 12.57 rad/s² acceleration, about 9.2 N·m at "stage 2" payload | `arm/arm rev2/cad/calc.txt` §1, `arm/arm rev2/research.md` §8 |
 | Elbow (later) | T-Motor MN5008 KV170, 14 pole pairs, 20:1 cycloid, backlash 1.22°, current limit 10 A, planned on ODESC axis1 | `elbow/cad/params.py`, `elbow/research.md` §9 |
 | Bench tool | `odrive/` GUI: commissioning, health checks, safety layer, CANSimple codec, simulated board | `odrive/docs/*.md` |
 
@@ -152,7 +152,7 @@ Each finding has a root cause and is resolved by one or more improvements in §6
 | ID | Finding | Root cause | Fixed by |
 | ---| ---| ---| --- |
 | F-1 | 6.2 §8 places safety validation before stabilization and trajectory generation, so the final actuator command is never validated | The pipeline was drawn as a list of responsibilities, not as a data flow | I-2 |
-| F-2 | `if (position > max_position) torque = 0` (old implementation flow) and "cut motor current to 0 beyond the soft limit" (`arm/arm_bom.md` §5) drop a gravity-loaded arm and act too late | Limits checked on position only, ignoring velocity and gravity | I-4, I-12 |
+| F-2 | `if (position > max_position) torque = 0` (old implementation flow) and "cut motor current to 0 beyond the soft limit" (`arm/arm rev2/arm_bom.md` §5) drop a gravity-loaded arm and act too late | Limits checked on position only, ignoring velocity and gravity | I-4, I-12 |
 | F-3 | The output encoder was treated as precise to 0.022°. That is its resolution; its accuracy is ±0.8° [S5][S6]. Differencing it at 1 kHz gives velocity steps of about 0.38 rad/s | Resolution confused with accuracy | I-9 |
 | F-4 | CAN at the current 250 kbit/s cannot carry even one joint at 1 kHz: about 1.3 ms of bus time per poll cycle | The default baud rate was never changed | I-7 |
 | F-5 | Firmware 0.5.1 has no periodic encoder broadcast (added in 0.5.2) and no gain setting over CAN (added in 0.5.4) [S9][S10] | Firmware version not considered in the design | I-7, I-8 |

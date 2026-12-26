@@ -11,7 +11,7 @@ The Bambu P2S build volume is 256 × 256 × 256 mm.
 - https://bambulab.com/en/p2s/specs
 - https://wiki.bambulab.com/en/p2s/manual/p2s-faq
 
-This project keeps 5 mm clear on each side of the bed. A print piece fails when any side is over 246 mm. That limit is `BED` in `body parts/stand/cad/gen_stand.py`.
+This project keeps 5 mm clear on each side of the bed. A print piece fails when any side is over 246 mm. That limit is `BED` in `body parts/stand/stand v1/cad/gen_stand.py`.
 
 Seat each print piece on Z = 0 in the STL and the 3MF. The STEP keeps the assembled position.
 
